@@ -1,6 +1,6 @@
 {
  "name": "Simulador de Pedido MultCaixa",
- "short_name": "Simulador",
+ "short_name": "Simulador de Pedido MultCaixa",
  "description": "Custo e resultado do pedido por mix de caixas, frete e relatório PDF.",
  "id": "/multcaixa-custos/simulador/",
  "start_url": "./",
