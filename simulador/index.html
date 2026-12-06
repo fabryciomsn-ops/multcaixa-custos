@@ -186,6 +186,7 @@ body.vped .mbar,body.vdados .mbar{display:none}main{padding-bottom:90px}}
         <div class="hdr"><h2>Cenários da negociação</h2>
           <div class="acts"><input id="cenNome" placeholder="Ex.: Proposta inicial" aria-label="Nome do cenário" style="width:auto;min-width:190px"><button class="btn-p" id="cenSave">Salvar cenário</button></div></div>
         <div class="scroll"><table id="cenTab" class="cen"></table></div>
+        <div class="acts" id="cenActs" style="margin-top:10px" hidden><button class="btn-p" id="cenPdf">Relatório comparativo (PDF)</button></div>
         <p class="sub" id="cenMsg">Salve até 4 versões do pedido (proposta inicial, contra-proposta…) para comparar lado a lado com o pedido atual.</p>
       </div>
     </div>
@@ -506,18 +507,67 @@ $('swaps').addEventListener('click',e=>{const k=e.target.dataset.swap;if(k===und
 
 /* ---------- Cenários ---------- */
 const snapKeys=['bon','comPE','comF','freteModo','fretePct','regiao','ocup','valorCarga','freteRs','fin','desc','meta'];
+function cenCols(){P.cen=P.cen||[];return[...P.cen.map(c=>{const R=calc({...P,bon:[],...c.snap});return{nome:c.nome,T:R.T,it:R.it,snap:c.snap}}),(()=>{const R=calc();return{nome:'Pedido atual',T:R.T,it:R.it,at:true,snap:P}})()]}
+const freteTxt=(s,T)=>T.F.modo==='reg'?`Região · ${(D.reg[+s.regiao]?.n||'').split(' (')[0]}`:T.F.modo==='pct'?`${n2(num(s.fretePct),1)}% do faturamento`:T.F.modo==='rs'?`Fixo ${brl(num(s.freteRs))}`:'FOB';
 function paintCen(Tat){
-  P.cen=P.cen||[];
-  const cols=[...P.cen.map(c=>({nome:c.nome,T:calc({...P,bon:[],...c.snap}).T,snap:c.snap})),{nome:'Pedido atual',T:Tat,at:true,snap:P}];
+  P.cen=P.cen||[];$('cenActs').hidden=!P.cen.length;
+  const cols=cenCols();const best=Math.max(...cols.map(c=>c.T.res));
   const row=(lb,f)=>`<tr><td>${lb}</td>${cols.map(c=>`<td class="${c.at?'at':''}">${f(c)}</td>`).join('')}</tr>`;
   $('cenTab').innerHTML=!P.cen.length?'':`<tr><th></th>${cols.map(c=>`<th class="${c.at?'at':''}">${esc(c.nome)}</th>`).join('')}</tr>`+
-    row('Faturamento',c=>brl(c.T.rec))+row('Resultado',c=>`<b style="color:var(--${c.T.res<0?'neg':'pos'})">${brl(c.T.res)}</b>`)+row('Margem',c=>mgChip(c.T.mg))+row('Caixas',c=>c.T.qtd)+row('Desconto geral',c=>n2(num(c.snap.desc),1)+'%')+
+    row('Faturamento',c=>brl(c.T.rec))+row('Custo de produção',c=>brl(c.T.cmv))+row('Bonificação',c=>c.T.bonQtd?`${c.T.bonQtd} cx · ${brl(c.T.bon)}`:'—')+row('Impostos + comissão',c=>brl(c.T.imp+c.T.com))+row('Frete',c=>brl(c.T.frete))+row('Resultado',c=>`<b style="color:var(--${c.T.res<0?'neg':'pos'})">${brl(c.T.res)}</b>${cols.length>1&&c.T.res===best?' <span class="chip c-pos">melhor</span>':''}`)+row('Margem',c=>mgChip(c.T.mg))+row('Caixas',c=>c.T.qtd+(c.T.bonQtd?` + ${c.T.bonQtd}`:''))+row('Desconto geral',c=>n2(num(c.snap.desc),1)+'%')+
     row('Status',c=>c.T.st?`<span class="chip c-${c.T.st.c}">${c.T.st.t.replace('PEDIDO ','')}</span>`:'—')+
     `<tr><td></td>${cols.map((c,k)=>`<td class="${c.at?'at':''}">${c.at?'':`<button data-cl="${k}">Carregar</button> <button class="x" data-cd="${k}" aria-label="Excluir cenário">×</button>`}</td>`).join('')}</tr>`;
 }
 $('cenSave').onclick=()=>{P.cen=P.cen||[];if(P.cen.length>=4){$('cenMsg').textContent='Limite de 4 cenários. Exclua um para salvar outro.';return}
   const snap={itens:P.itens.map(x=>({...x}))};snapKeys.forEach(k=>snap[k]=JSON.parse(JSON.stringify(P[k]??null)));
   P.cen.push({nome:$('cenNome').value.trim()||('Cenário '+(P.cen.length+1)),snap});$('cenNome').value='';$('cenMsg').textContent='Cenário salvo.';save();paint()};
+$('cenPdf').onclick=async()=>{
+  const msg=$('cenMsg');if(!P.cen.length){msg.textContent='Salve pelo menos um cenário para comparar.';return}
+  if(!window.jspdf){msg.textContent='Carregando gerador de PDF… tente de novo em alguns segundos.';return}
+  const cols=cenCols();const {jsPDF}=window.jspdf;const land=cols.length>3;
+  const doc=new jsPDF({unit:'mm',format:'a4',orientation:land?'landscape':'portrait'});const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();const navy=[56,63,133];
+  doc.setFillColor(...navy);doc.rect(0,0,W,28,'F');try{doc.addImage(LOGO,'JPEG',12,6,70,15)}catch(e){}
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('COMPARATIVO DE CENÁRIOS DO PEDIDO',W-12,13,{align:'right'});
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(`${P.id}  ·  ${new Date().toLocaleString('pt-BR')}`,W-12,20,{align:'right'});
+  doc.setTextColor(30,30,50);doc.setFontSize(10);
+  [['Cliente',P.cliente||'—'],['Cidade / UF',P.cidade||'—'],['Vendedor',P.vendedor||'—']].forEach((r,i)=>{const x=12+i*((W-24)/3);doc.setFont('helvetica','bold');doc.text(r[0]+':',x,36);const lw=doc.getTextWidth(r[0]+': ');doc.setFont('helvetica','normal');doc.text(String(r[1]).slice(0,34),x+lw+1,36)});
+  const bi=cols.reduce((b,c,i)=>c.T.res>cols[b].T.res?i:b,0);const B=cols[bi],A=cols[cols.length-1];
+  const cB=B.T.res<0?[198,40,40]:[14,122,69];doc.setFillColor(...cB);doc.roundedRect(12,41,W-24,16,3,3,'F');doc.setTextColor(255,255,255);
+  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(`Melhor resultado: ${B.nome}`,17,48);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(`${brl(B.T.res)} · margem ${pct(B.T.mg)} · ${B.T.st?B.T.st.t:''}`,17,54);
+  if(!B.at){const d=B.T.res-A.T.res;doc.text(`${d>=0?'+':''}${brl(d)} em relação ao pedido atual`,W-17,51,{align:'right'})}
+  const L=(lb,f)=>[lb,...cols.map(f)];
+  const body=[L('Faturamento',c=>brl(c.T.rec)),L('(-) Custo de produção',c=>brl(c.T.cmv)),L('(-) Bonificação',c=>c.T.bonQtd?`${brl(c.T.bon)} (${c.T.bonQtd} cx)`:'—'),L('(-) Impostos',c=>brl(c.T.imp)),L('(-) Comissão',c=>brl(c.T.com)),L('(-) Frete',c=>brl(c.T.frete)),L('(-) Financeiro + fixas',c=>brl(c.T.fin+c.T.fixo)),
+    L('= Resultado',c=>brl(c.T.res)),L('Margem',c=>pct(c.T.mg)),L('Diferença vs pedido atual',c=>c.at?'—':`${c.T.res-A.T.res>=0?'+':''}${brl(c.T.res-A.T.res)}`),
+    L('Caixas vendidas',c=>String(c.T.qtd)),L('Caixas bonificadas',c=>String(c.T.bonQtd||0)),L('Desconto geral',c=>n2(num(c.snap.desc),1)+'%'),L('Comissão PE / Fibra',c=>`${n2(num(c.snap.comPE),1)}% / ${n2(num(c.snap.comF),1)}%`),L('Frete',c=>freteTxt(c.snap,c.T)),L('Status',c=>c.T.st?c.T.st.t.replace('PEDIDO ',''):'—')];
+  const rRes=7,rMg=8;
+  doc.autoTable({startY:62,head:[['',...cols.map(c=>c.nome+(cols.indexOf(c)===bi?' (melhor)':''))]],body,theme:'grid',
+    styles:{fontSize:8.5,cellPadding:1.8,valign:'middle'},headStyles:{fillColor:navy,halign:'right'},columnStyles:Object.fromEntries([[0,{fontStyle:'bold',cellWidth:land?52:44}],...cols.map((c,i)=>[i+1,{halign:'right'}])]),
+    didParseCell:d=>{if(d.section==='head'&&d.column.index===bi+1){d.cell.styles.fillColor=[214,174,52];d.cell.styles.textColor=[20,20,50]}
+      if(d.section==='head'&&d.column.index===0)d.cell.styles.halign='left';
+      if(d.section==='body'&&d.column.index>0){const c=cols[d.column.index-1];if(d.row.index===rRes||d.row.index===rMg){d.cell.styles.fontStyle='bold';d.cell.styles.textColor=c.T.res<0?[198,40,40]:[14,122,69]}
+        if(d.column.index===bi+1)d.cell.styles.fillColor=[250,243,220];if(c.at&&d.column.index!==bi+1)d.cell.styles.fillColor=[236,238,248]}}});
+  let y=doc.lastAutoTable.finalY+8;
+  // gráfico de resultado
+  const maxA=Math.max(...cols.map(c=>Math.abs(c.T.res)),1),gx=12+48,gw=W-24-48-30;
+  if(y+10+cols.length*8>H-20){doc.addPage();y=20}
+  doc.setTextColor(30,30,50);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Resultado por cenário',12,y);y+=5;
+  cols.forEach((c,i)=>{const w=Math.abs(c.T.res)/maxA*gw;doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(30,30,50);doc.text(doc.splitTextToSize(c.nome,46)[0],12,y+4);
+    doc.setFillColor(...(c.T.res<0?[198,40,40]:i===bi?[214,174,52]:navy));doc.rect(gx,y,Math.max(w,0.5),5.5,'F');doc.text(`${brl(c.T.res)} (${pct(c.T.mg)})`,gx+w+2,y+4);y+=8});
+  y+=4;
+  cols.forEach(c=>{if(y>H-45){doc.addPage();y=20}
+    doc.setTextColor(30,30,50);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text(`${c.nome}${c.at?'':' (cenário salvo)'} — itens`,12,y);
+    const rows=c.it.map(r=>[curto(r.p.nome),r.b?`${r.x.q} + ${r.b}`:String(r.x.q),brl(r.pr),brl(r.rec),brl(r.cpEf),pct(r.mg),brl(r.res)]);
+    (c.T.bonIt||[]).forEach(b=>rows.push([curto(b.p.nome)+' (bonif. avulsa)','0 + '+b.q,'—','—',brl(b.c.cp),'—','-'+brl(b.custo)]));
+    doc.autoTable({startY:y+2,head:[['Produto','Qtd (+bonif.)','Preço unit.','Total','Custo unit.','Margem','Resultado']],body:rows,foot:[['Total',`${c.T.qtd}${c.T.bonQtd?' + '+c.T.bonQtd:''}`,'',brl(c.T.rec),'',pct(c.T.mg),brl(c.T.res)]],
+      styles:{fontSize:8,cellPadding:1.6},headStyles:{fillColor:[90,96,160]},footStyles:{fillColor:[230,232,245],textColor:[20,20,50],fontStyle:'bold'},
+      columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'},6:{halign:'right'}},margin:{left:12,right:12}});
+    y=doc.lastAutoTable.finalY+8});
+  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(100,100,120);doc.setDrawColor(...navy);doc.line(12,H-10,W-12,H-10);
+    doc.text('MultCaixa · JL Indústria de Plásticos · Feira de Santana - BA',12,H-6);doc.text(`Simulador de Pedido MultCaixa · página ${i}/${n}`,W-12,H-6,{align:'right'})}
+  const nome=`Comparativo_Cenarios_${(P.cliente||P.id).replace(/[^\p{L}\p{N}]+/gu,'_')}.pdf`;
+  const r=await saveFile(nome,doc.output('blob'),()=>doc.save(nome));
+  msg.textContent=r==='ok'?'Relatório comparativo gerado.':r==='cancel'?'Download cancelado.':'Não foi possível baixar aqui.'};
 $('cenTab').addEventListener('click',e=>{const l=e.target.dataset.cl,d=e.target.dataset.cd;
   if(l!==undefined){const s=P.cen[+l].snap;snapKeys.forEach(k=>{if(s[k]!==undefined)P[k]=JSON.parse(JSON.stringify(s[k]))});if(!Array.isArray(P.bon))P.bon=[];P.itens=s.itens.map(x=>({...x}));save();fillP();renderItens();renderBon();paint();$('cenMsg').textContent=`"${P.cen[+l].nome}" carregado no pedido atual.`}
   if(d!==undefined){P.cen.splice(+d,1);save();paint()}});
