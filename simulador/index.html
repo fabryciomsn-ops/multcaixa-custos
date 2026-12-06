@@ -90,6 +90,8 @@ td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
 .compo div{height:100%}
 .leg{display:grid;grid-template-columns:auto 1fr auto auto;gap:4px 10px;font-size:13.5px;align-items:center}
 .leg i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.bn{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:12px;color:var(--mut)}.items .qb{width:46px;min-height:30px;padding:3px 6px;font-size:13px;text-align:right}.items .qb[readonly]{background:color-mix(in srgb,#d6ae34 14%,var(--inp));border-color:#d6ae34}
+.bonbar{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,#d6ae34 12%,transparent);font-size:14px}.bonbar input{width:20px;min-height:20px;vertical-align:-4px;margin-right:6px}
 .mix{display:grid;gap:6px;margin-top:6px}
 .mix .r{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 6.5em;gap:8px;align-items:center;font-size:13px}
 .mix .b{height:14px;position:relative;background:var(--line);border-radius:4px}
@@ -148,6 +150,7 @@ body.vped .mbar,body.vdados .mbar{display:none}main{padding-bottom:90px}}
             <button class="btn-p" id="addBtn">+ Adicionar</button>
           </div>
         </div>
+        <div class="bonbar"><label><input type="checkbox" id="bonAuto"> Bonificação automática: <b id="bonRegra"></b></label><span class="sub">Desligada, digite as caixas bonificadas em cada item (campo "+ bonif.").</span></div>
         <div class="scroll">
         <table class="items">
           <thead><tr><th>Produto</th><th>Qtd</th><th>Preço unit. (R$)</th><th class="num">Custo unit.</th><th class="num" title="Preço com margem zero e, abaixo, preço para a margem alvo">Preço mín. / meta</th><th class="num" title="Quanto ainda dá para descontar no item mantendo a margem mínima aceitável">Desc. máx.</th><th class="num">Margem</th><th class="num">Resultado</th><th></th></tr></thead>
@@ -166,9 +169,9 @@ body.vped .mbar,body.vdados .mbar{display:none}main{padding-bottom:90px}}
       </div>
 
       <div class="card">
-        <div class="hdr"><h2>Bonificação</h2>
+        <div class="hdr"><h2>Bonificação de outro produto</h2>
           <div class="acts"><select id="bonSel" style="width:auto;min-width:200px" aria-label="Produto para bonificar"></select><button class="btn-p" id="bonAdd">+ Bonificar</button></div></div>
-        <p class="sub" style="margin:0 0 8px">Caixas enviadas sem cobrar: entram no custo do pedido (custo de produção) e não geram faturamento.</p>
+        <p class="sub" style="margin:0 0 8px">Para brindar um produto diferente do que o cliente comprou. A bonificação do mesmo produto se lança direto no mix (campo "+ bonif."). Entra no custo do pedido e não gera faturamento.</p>
         <div class="scroll"><table class="items bon"><thead><tr><th>Produto</th><th>Qtd</th><th class="num">Custo unit.</th><th class="num">Custo total</th><th class="num">Valor de tabela</th><th></th></tr></thead><tbody id="bonIt"></tbody></table></div>
         <p class="sub" id="bonVazio">Nenhuma caixa bonificada neste pedido.</p>
         <p class="sub" id="bonTot" style="margin:8px 0 0"></p>
@@ -311,7 +314,7 @@ const base=()=>({
   rev:{PE:'REV22 – 21/01/2026',PRFV:'REV22 – 30/05/2024'},editado:'',
   cam:{diesel:7.25,kml:3.5,manut:0.70,deprec:0.50,diaria:400,kmdia:450,cap:40000,base:'valor',valorCarga:130000},
   reg:REGS.map(r=>({...r})),
-  par:{aprov:15,aceit:5,fixo:0}
+  par:{aprov:15,aceit:5,fixo:0,bonN:12,bonM:1}
 });
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const num0=(v,d)=>{const x=parseFloat(v);return isFinite(x)?x:d};
@@ -322,7 +325,7 @@ const newP=()=>({id:'PED-'+new Date().toLocaleDateString('pt-BR').split('/').rev
 let P=ls.get('mc_sim_pedido_v1');
 if(!P){P=newP();P.ex=true;P.cliente='Cliente exemplo';P.cidade='Salvador - BA';P.regiao=1;P.itens=[{id:'Cx1000Pe',q:40,p:288},{id:'Cx500Pe',q:20,p:185},{id:'Cx2000F',q:10,p:867.18},{id:'Cx5000F',q:4,p:1977.68},{id:'Cx1000F',q:15,p:336.91}]}
 if(typeof D.comDef!=='object')D.comDef={PE:num0(D.comDef,3),PRFV:5};
-{const b=base();['cam','reg','rev'].forEach(k=>{if(!D[k])D[k]=b[k]});if(D.editado===undefined)D.editado='';if(D.cam.valorCarga===undefined){D.cam.valorCarga=130000;D.cam.base='valor'}delete D.freteDef}
+{const b=base();['cam','reg','rev'].forEach(k=>{if(!D[k])D[k]=b[k]});if(D.editado===undefined)D.editado='';if(D.par.bonN===undefined){D.par.bonN=12;D.par.bonM=1}if(D.cam.valorCarga===undefined){D.cam.valorCarga=130000;D.cam.base='valor'}delete D.freteDef}
 if(P.freteModo==='pct'||!P.freteModo){P.freteModo='reg';if(P.regiao===undefined)P.regiao=0}
 if(P.regiao===undefined)P.regiao=0;if(P.ocup===undefined)P.ocup='';if(P.valorCarga===undefined)P.valorCarga='';if(P.fretePct===undefined)P.fretePct=5;if(!Array.isArray(P.bon))P.bon=[];
 if(P&&P.comPE===undefined){P.comPE=num0(P.com,3);P.comF=D.comDef.PRFV;delete P.com}
@@ -353,7 +356,7 @@ function viagem(i){const C=D.cam,R=D.reg[i];if(!R)return{custo:0,dias:0,km:0};co
   const dias=Math.max(1,Math.ceil(km/Math.max(1,num(C.kmdia))));
   const custo=km*(num(C.diesel)/Math.max(0.1,num(C.kml))+num(C.manut)+num(C.deprec))+dias*num(C.diaria)+num(R.ped);return{custo,dias,km}}
 const cargaPadrao=()=>D.cam.base==='litros'?num(D.cam.cap):num(D.cam.valorCarga);
-function frete(Q,it){const lit=it.reduce((a,r)=>a+r.x.q*r.p.cap,0),rec=it.reduce((a,r)=>a+r.rec,0);const porValor=D.cam.base!=='litros';
+function frete(Q,it){const lit=it.reduce((a,r)=>a+(r.x.q+bqItem(r.x,Q))*r.p.cap,0),rec=it.reduce((a,r)=>a+r.rec,0);const porValor=D.cam.base!=='litros';
   if(Q.freteModo==='rs')return{total:num(Q.freteRs),lit,rec,porValor:false,modo:'rs'};
   if(Q.freteModo==='pct')return{total:rec*num(Q.fretePct)/100,lit,rec,porValor:true,modo:'pct',pct:num(Q.fretePct)};
   if(Q.freteModo!=='reg')return{total:0,lit,rec,porValor:false,modo:'fob'};
@@ -361,6 +364,7 @@ function frete(Q,it){const lit=it.reduce((a,r)=>a+r.x.q*r.p.cap,0),rec=it.reduce
   const auto=(porValor?rec:lit)/Math.max(1,cap);
   const oc=String(Q.ocup??'').trim()===''?auto:num(Q.ocup)/100;
   return{total:v.custo*oc,lit,rec,porValor,cap,modo:'reg',oc,auto,v}}
+function bqItem(x,Q=P){const q=num(x.q);if(Q.bonAuto){const N=Math.max(1,num(D.par.bonN));return Math.floor(q/N)*num(D.par.bonM)}return Math.max(0,num(x.b||0))}
 function calc(Q=P){
   const it=Q.itens.map(x=>{const p=find(x.id);if(!p)return null;const c=custo(p);const pr=x.p*(1-num(Q.desc)/100);return{x,p,c,pr,rec:pr*x.q}}).filter(Boolean);
   const recT=it.reduce((a,b)=>a+b.rec,0);
@@ -368,20 +372,23 @@ function calc(Q=P){
   const fin=num(Q.fin)/100,fixo=num(D.par.fixo)/100,meta=num(Q.meta)/100;
   const T={rec:0,cmv:0,imp:0,com:0,frete:0,fin:0,fixo:0,res:0,qtd:0};
   it.forEach(r=>{
+    r.b=bqItem(r.x,Q);const cpEf=r.x.q?r.c.cp*(r.x.q+r.b)/r.x.q:r.c.cp;r.cpEf=cpEf;
     const imp=impPct(r.p.linha);const fp=Q.freteModo==='pct'?num(Q.fretePct)/100:0;
     const com=num(r.p.linha==='PE'?Q.comPE:Q.comF)/100;r.comPct=com;
     const vPct=imp+com+fp+fin+fixo;
     r.vPct=vPct;r.min=r.c.cp/(1-vPct);r.alvo=r.c.cp/Math.max(0.01,1-vPct-meta);
     r.frete=Q.freteModo==='pct'?r.rec*fp:F.porValor?(F.rec?F.total*r.rec/F.rec:0):(F.lit?F.total*r.x.q*r.p.cap/F.lit:0);
     const fuF=Q.freteModo==='pct'||!r.x.q?0:r.frete/r.x.q;
-    {const fu=fuF;r.min=(r.c.cp+fu)/(1-vPct);r.alvo=(r.c.cp+fu)/Math.max(0.01,1-vPct-meta)}
-    {const fu=fuF;const ac=num(D.par.aceit)/100;r.piso=(r.c.cp+fu)/Math.max(0.01,1-vPct-ac);r.dmax=r.pr?(r.pr-r.piso)/r.pr:0}
-    r.cmv=r.c.cp*r.x.q;r.imp=r.rec*imp;r.com=r.rec*com;r.fin=r.rec*fin;r.fixo=r.rec*fixo;
-    r.res=r.rec-r.cmv-r.imp-r.com-r.frete-r.fin-r.fixo;r.mg=r.rec?r.res/r.rec:0;
+    {const fu=fuF;r.min=(cpEf+fu)/(1-vPct);r.alvo=(cpEf+fu)/Math.max(0.01,1-vPct-meta)}
+    {const fu=fuF;const ac=num(D.par.aceit)/100;r.piso=(cpEf+fu)/Math.max(0.01,1-vPct-ac);r.dmax=r.pr?(r.pr-r.piso)/r.pr:0}
+    r.cmv=r.c.cp*r.x.q;r.bonC=r.c.cp*r.b;r.imp=r.rec*imp;r.com=r.rec*com;r.fin=r.rec*fin;r.fixo=r.rec*fixo;
+    r.res=r.rec-r.cmv-r.bonC-r.imp-r.com-r.frete-r.fin-r.fixo;r.mg=r.rec?r.res/r.rec:0;
     ['rec','cmv','imp','com','frete','fin','fixo','res'].forEach(k=>T[k]+=r[k]);T.qtd+=r.x.q;
   });
   T.bonIt=(Q.bon||[]).map(x=>{const p=find(x.id);if(!p)return null;const c=custo(p);const q=num(x.q);return{x,p,c,q,custo:c.cp*q,tab:p.preco*q}}).filter(Boolean);
-  T.bon=T.bonIt.reduce((a,b)=>a+b.custo,0);T.bonQtd=T.bonIt.reduce((a,b)=>a+b.q,0);T.bonTab=T.bonIt.reduce((a,b)=>a+b.tab,0);T.res-=T.bon;
+  T.bonAv=T.bonIt.reduce((a,b)=>a+b.custo,0);T.bonAvQtd=T.bonIt.reduce((a,b)=>a+b.q,0);T.bonAvTab=T.bonIt.reduce((a,b)=>a+b.tab,0);T.res-=T.bonAv;
+  T.bonLista=[...it.filter(r=>r.b>0).map(r=>({nome:r.p.nome,q:r.b,cu:r.c.cp,custo:r.bonC,tab:r.p.preco*r.b,orig:`mix (${r.x.q} compradas)`})),...T.bonIt.map(b=>({nome:b.p.nome,q:b.q,cu:b.c.cp,custo:b.custo,tab:b.tab,orig:'avulsa'}))];
+  T.bon=T.bonLista.reduce((a,b)=>a+b.custo,0);T.bonQtd=T.bonLista.reduce((a,b)=>a+b.q,0);T.bonTab=T.bonLista.reduce((a,b)=>a+b.tab,0);
   T.mg=T.rec?T.res/T.rec:0;T.F=F;
   T.st=!it.length?null:T.res<0?{t:'PEDIDO REPROVADO',s:'Prejuízo',c:'neg'}:T.mg*100>=num(D.par.aprov)?{t:'PEDIDO APROVADO',s:'Lucro',c:'pos'}:T.mg*100>=num(D.par.aceit)?{t:'PEDIDO ACEITÁVEL',s:'Lucro baixo',c:'warn'}:{t:'PEDIDO REPROVADO',s:'Margem abaixo do mínimo',c:'neg'};
   return{it,T,meta}
@@ -397,7 +404,7 @@ function optList(sel){return prods().map(p=>`<option value="${esc(p.id)}"${p.id=
 function renderItens(){
   $('itens').innerHTML=P.itens.map((x,i)=>`<tr data-i="${i}">
     <td class="pc" data-l="Produto"><select data-f="id" aria-label="Produto">${optList(x.id)}</select></td>
-    <td data-l="Qtd"><input class="q" data-f="q" inputmode="numeric" value="${x.q}" aria-label="Quantidade"></td>
+    <td data-l="Qtd"><input class="q" data-f="q" inputmode="numeric" value="${x.q}" aria-label="Quantidade"><div class="bn" title="Caixas deste produto enviadas sem cobrar">+<input class="qb" data-f="b" inputmode="numeric" value="${bqItem(x)}" aria-label="Caixas bonificadas"${P.bonAuto?' readonly':''}><span>bonif.</span></div></td>
     <td data-l="Preço unit. (R$)"><input class="pr" data-f="p" inputmode="decimal" value="${n2(x.p)}" aria-label="Preço unitário"></td>
     <td class="num" data-l="Custo unit." data-c="cp"></td><td class="num" data-l="Preço mín. / meta" data-c="min"></td><td class="num" data-l="Desc. máx." data-c="dmax"></td>
     <td class="num" data-l="Margem" data-c="mg"></td><td class="num res" data-l="Resultado" data-c="res"></td>
@@ -405,12 +412,12 @@ function renderItens(){
   $('vazio').hidden=P.itens.length>0;
 }
 function paint(){
-  const {it,T}=calc();
+  const {it,T}=calc();bonRegra();
   $('sampleNote').hidden=!P.ex;$('pedId').textContent=P.id;
   $('freteRsBox').style.display=P.freteModo==='rs'?'':'none';$('fretePctBox').style.display=P.freteModo==='pct'?'':'none';
   $('regBox').style.display=$('ocupBox').style.display=P.freteModo==='reg'?'':'none';
   document.querySelectorAll('#itens tr').forEach((tr,i)=>{const r=it[i];if(!r)return;const s=(k,h)=>tr.querySelector(`[data-c=${k}]`).innerHTML=h;
-    s('cp',brl(r.c.cp));s('min',`<span style="color:${r.pr<r.min?'var(--neg)':'inherit'}">${brl(r.min)}</span><div class="sub">meta ${brl(r.alvo)}</div>`);s('dmax',r.dmax>0?`<b style="color:var(--pos)">${pct(r.dmax)}</b><div class="sub">até ${brl(r.piso)}</div>`:`<b style="color:var(--neg)">0%</b><div class="sub">subir p/ ${brl(r.piso)}</div>`);s('mg',mgChip(r.mg));s('res',`<b style="color:${r.res<0?'var(--neg)':'var(--pos)'}">${brl(r.res)}</b>`)});
+    s('cp',r.b>0?`${brl(r.cpEf)}<div class="sub">c/ ${r.b} bonif. · sem: ${brl(r.c.cp)}</div>`:brl(r.c.cp));if(P.bonAuto){const ib=tr.querySelector('[data-f=b]');if(ib&&document.activeElement!==ib)ib.value=r.b}s('min',`<span style="color:${r.pr<r.min?'var(--neg)':'inherit'}">${brl(r.min)}</span><div class="sub">meta ${brl(r.alvo)}</div>`);s('dmax',r.dmax>0?`<b style="color:var(--pos)">${pct(r.dmax)}</b><div class="sub">até ${brl(r.piso)}</div>`:`<b style="color:var(--neg)">0%</b><div class="sub">subir p/ ${brl(r.piso)}</div>`);s('mg',mgChip(r.mg));s('res',`<b style="color:${r.res<0?'var(--neg)':'var(--pos)'}">${brl(r.res)}</b>`)});
   {const F=T.F;const reg=F.modo==='reg';$('truck').style.display=reg?'':'none';$('cargaBox').style.display=reg&&D.cam.base!=='litros'?'':'none';
    $('cargaInp').placeholder=brl(num(D.cam.valorCarga))+' (padrão)';
    if(reg){$('ocupInp').placeholder='auto: '+pct(F.auto);const oc=F.oc,cheias=Math.floor(oc),resto=oc-cheias,cor=oc>1?'var(--warn)':'var(--navy)';
@@ -456,6 +463,8 @@ $('limpaItBtn').onclick=()=>{const b=$('limpaItBtn');if(!P.itens.length&&!P.bon.
     clearTimeout(b._t);b._t=setTimeout(()=>{delete b.dataset.ok;b.textContent='Limpar produtos';b.style.color='';b.style.borderColor=''},4000);return}
   delete b.dataset.ok;b.textContent='Limpar produtos';b.style.color='';b.style.borderColor='';
   P.itens=[];P.bon=[];P.ex=false;save();renderItens();renderBon();paint()};
+function bonRegra(){$('bonRegra').textContent=`${n2(num(D.par.bonM),0)} a cada ${n2(num(D.par.bonN),0)} caixas`;$('bonAuto').checked=!!P.bonAuto}
+$('bonAuto').onchange=e=>{P.bonAuto=e.target.checked;if(!P.bonAuto)P.itens.forEach(x=>x.b=bqItem(x,{...P,bonAuto:true}));save();renderItens();paint()};
 $('limparBtn').onclick=()=>{const keep={vendedor:P.vendedor,meta:P.meta};P={...newP(),...keep,bon:[]};save();fillP();renderItens();renderBon();paint()};
 
 
@@ -472,7 +481,7 @@ function renderBon(){
 function paintBon(T){
   document.querySelectorAll('#bonIt tr').forEach((tr,i)=>{const r=T.bonIt.find(b=>b.x===P.bon[i]);const s=(k,h)=>tr.querySelector(`[data-bc=${k}]`).innerHTML=h;
     if(!r){s('cu','—');s('ct','—');s('vt','—');return}s('cu',brl(r.c.cp));s('ct',`<b style="color:var(--neg)">${brl(r.custo)}</b>`);s('vt',brl(r.tab))});
-  $('bonTot').innerHTML=T.bonQtd?`Total bonificado: <b>${T.bonQtd} caixa(s)</b> · custo <b style="color:var(--neg)">${brl(T.bon)}</b> · valor de tabela ${brl(T.bonTab)}`:'';
+  $('bonTot').innerHTML=T.bonAvQtd?`Total avulso: <b>${T.bonAvQtd} caixa(s)</b> · custo <b style="color:var(--neg)">${brl(T.bonAv)}</b> · valor de tabela ${brl(T.bonAvTab)}`:'';
 }
 $('bonAdd').onclick=()=>{const p=find($('bonSel').value);if(!p)return;P.bon.push({id:p.id,q:1});P.ex=false;save();renderBon();paint()};
 $('bonIt').addEventListener('input',e=>{if(e.target.dataset.bf!=='q')return;const i=+e.target.closest('tr').dataset.b;P.bon[i].q=num(e.target.value);save();paint()});
@@ -500,7 +509,7 @@ function paintMix(it,T){
 $('swaps').addEventListener('click',e=>{const k=e.target.dataset.swap;if(k===undefined)return;P.itens=swapList[+k].itens;save();renderItens();paint()});
 
 /* ---------- Cenários ---------- */
-const snapKeys=['bon','comPE','comF','freteModo','fretePct','regiao','ocup','valorCarga','freteRs','fin','desc','meta'];
+const snapKeys=['bon','bonAuto','comPE','comF','freteModo','fretePct','regiao','ocup','valorCarga','freteRs','fin','desc','meta'];
 function paintCen(Tat){
   P.cen=P.cen||[];
   const cols=[...P.cen.map(c=>({nome:c.nome,T:calc({...P,bon:[],...c.snap}).T,snap:c.snap})),{nome:'Pedido atual',T:Tat,at:true,snap:P}];
@@ -554,7 +563,7 @@ function renderDados(){
    [['Outros (% sobre custo da resina)','fx.outros',D.fx.outros],['Energia + aluguel (R$/kg)','fx.en',D.fx.en,4],['Mão de obra (R$/kg)','fx.mo',D.fx.mo,4]].map(r=>`<tr><td class="n">${r[0]}</td><td>${inp(r[1],r[2],r[3]||2)}</td></tr>`).join('');
   const vt=(id,arr,k,l)=>$(id).innerHTML=`<tr><th>Imposto</th><th class="num">%</th></tr>`+arr.map((x,i)=>`<tr><td class="n">${esc(x.n)}</td><td>${inp(k+'.'+i+'.v',x.v)}</td></tr>`).join('')+`<tr><td class="n">Comissão padrão (novo pedido)</td><td>${inp('comDef.'+l,D.comDef[l])}</td></tr>`;
   vt('tPEvar',D.varPE,'varPE','PE');vt('tFvar',D.varF,'varF','PRFV');
-  $('tPar').innerHTML=`<tr><th>Parâmetro</th><th class="num">%</th></tr><tr><td class="n">Margem mínima para PEDIDO APROVADO</td><td>${inp('par.aprov',D.par.aprov,1)}</td></tr><tr><td class="n">Margem mínima para PEDIDO ACEITÁVEL</td><td>${inp('par.aceit',D.par.aceit,1)}</td></tr><tr><td class="n">Rateio de despesas fixas (% do preço, opcional)</td><td>${inp('par.fixo',D.par.fixo,1)}</td></tr>`;
+  $('tPar').innerHTML=`<tr><th>Parâmetro</th><th class="num">%</th></tr><tr><td class="n">Margem mínima para PEDIDO APROVADO</td><td>${inp('par.aprov',D.par.aprov,1)}</td></tr><tr><td class="n">Margem mínima para PEDIDO ACEITÁVEL</td><td>${inp('par.aceit',D.par.aceit,1)}</td></tr><tr><td class="n">Rateio de despesas fixas (% do preço, opcional)</td><td>${inp('par.fixo',D.par.fixo,1)}</td></tr><tr><th>Política de bonificação automática</th><th class="num">Caixas</th></tr><tr><td class="n">A cada (caixas compradas)</td><td>${inp('par.bonN',D.par.bonN,0)}</td></tr><tr><td class="n">Bonifica (caixas do mesmo produto)</td><td>${inp('par.bonM',D.par.bonM,0)}</td></tr>`;
   const C=D.cam;
   $('tCam').innerHTML=`<tr><th>Parâmetro</th><th class="num">Valor</th></tr><tr><td class="n">Ocupação calculada por</td><td><select id="camBase" style="max-width:200px;margin-left:auto;display:block"><option value="valor"${C.base!=='litros'?' selected':''}>Valor da carga (R$)</option><option value="litros"${C.base==='litros'?' selected':''}>Litros de caixa</option></select></td></tr>`+[['Valor padrão por carga (R$)','cam.valorCarga',C.valorCarga],['Diesel S10 (R$/L)','cam.diesel',C.diesel],['Consumo médio (km/L)','cam.kml',C.kml,1],['Manutenção + pneus (R$/km)','cam.manut',C.manut],['Depreciação + seguro + licenciamento (R$/km)','cam.deprec',C.deprec],['Diária da equipe — motorista + ajudante, alimentação e pernoite (R$/dia)','cam.diaria',C.diaria],['Km rodados por dia','cam.kmdia',C.kmdia,0],['Capacidade por viagem — se calcular por litros (L)','cam.cap',C.cap,0]].map(r=>`<tr><td class="n">${r[0]}</td><td>${inp(r[1],r[2],r[3]??2)}</td></tr>`).join('');
   $('tRev').innerHTML=`<tr><th>Ficha</th><th class="num">Revisão</th></tr><tr><td class="n">Polietileno</td><td><input data-dt="rev.PE" value="${esc(D.rev.PE)}" style="max-width:220px;text-align:left"></td></tr><tr><td class="n">Fibra (PRFV)</td><td><input data-dt="rev.PRFV" value="${esc(D.rev.PRFV)}" style="max-width:220px;text-align:left"></td></tr><tr><td class="n">Última alteração nesta aba</td><td class="num" id="edLbl">${esc(D.editado||'—')}</td></tr>`;
@@ -640,16 +649,16 @@ $('pdfBtn').onclick=async()=>{
   doc.setFillColor(...c);doc.roundedRect(12,72,W-24,22,3,3,'F');doc.setTextColor(255,255,255);
   doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(T.res<0?'PREJUÍZO':'LUCRO',18,81);doc.setFontSize(20);doc.text((T.res<0?'- ':'')+brl(Math.abs(T.res)),18,90);
   doc.setFontSize(12);doc.text(T.st.t,W-18,81,{align:'right'});doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(`Margem ${pct(T.mg)}  ·  Faturamento ${brl(T.rec)}`,W-18,89,{align:'right'});
-  doc.autoTable({startY:101,head:[['Produto','Qtd','Preço unit.','Total','Custo unit.','Preço mín.','Margem','Resultado']],
-    body:it.map(r=>[r.p.nome,String(r.x.q),brl(r.pr),brl(r.rec),brl(r.c.cp),brl(r.min),pct(r.mg),brl(r.res)]),
+  doc.autoTable({startY:101,head:[['Produto','Qtd (+bonif.)','Preço unit.','Total','Custo unit.','Preço mín.','Margem','Resultado']],
+    body:it.map(r=>[curto(r.p.nome),r.b?`${r.x.q} + ${r.b}`:String(r.x.q),brl(r.pr),brl(r.rec),brl(r.cpEf),brl(r.min),pct(r.mg),brl(r.res)]),
     foot:[['Total',String(T.qtd),'',brl(T.rec),'','',pct(T.mg),brl(T.res)]],
     styles:{fontSize:8.5,cellPadding:2},headStyles:{fillColor:navy},footStyles:{fillColor:[230,232,245],textColor:[20,20,50],fontStyle:'bold'},
-    columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'},6:{halign:'right'},7:{halign:'right'}},
+    columnStyles:{0:{cellWidth:30},1:{halign:'right',cellWidth:17},2:{halign:'right',cellWidth:21},3:{halign:'right',cellWidth:25},4:{halign:'right',cellWidth:21},5:{halign:'right',cellWidth:21},6:{halign:'right',cellWidth:16},7:{halign:'right'}},
     didParseCell:d=>{if(d.section==='body'&&(d.column.index===7||d.column.index===6)){const r=it[d.row.index];d.cell.styles.textColor=r.res<0?[198,40,40]:[14,122,69]}}});
   let y=doc.lastAutoTable.finalY+8;
-  if(T.bonIt.length){doc.setTextColor(30,30,50);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Bonificação (sem faturamento)',12,y);
-    doc.autoTable({startY:y+3,head:[['Produto','Qtd','Custo unit.','Custo total','Valor de tabela']],body:T.bonIt.map(b=>[b.p.nome,String(b.q),brl(b.c.cp),brl(b.custo),brl(b.tab)]),foot:[['Total',String(T.bonQtd),'',brl(T.bon),brl(T.bonTab)]],
-      styles:{fontSize:8.5,cellPadding:2},headStyles:{fillColor:[214,174,52],textColor:[30,30,50]},footStyles:{fillColor:[250,243,220],textColor:[20,20,50],fontStyle:'bold'},columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'}}});
+  if(T.bonLista.length){doc.setTextColor(30,30,50);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Bonificação (sem faturamento)',12,y);
+    doc.autoTable({startY:y+3,head:[['Produto','Origem','Qtd','Custo unit.','Custo total','Valor de tabela']],body:T.bonLista.map(b=>[b.nome,b.orig,String(b.q),brl(b.cu),brl(b.custo),brl(b.tab)]),foot:[['Total','',String(T.bonQtd),'',brl(T.bon),brl(T.bonTab)]],
+      styles:{fontSize:8.5,cellPadding:2},headStyles:{fillColor:[214,174,52],textColor:[30,30,50]},footStyles:{fillColor:[250,243,220],textColor:[20,20,50],fontStyle:'bold'},columnStyles:{2:{halign:'right'},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'}}});
     y=doc.lastAutoTable.finalY+8}
   doc.setTextColor(30,30,50);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Composição do faturamento',12,y);
   doc.autoTable({startY:y+3,margin:{left:12},tableWidth:110,body:[['Faturamento',brl(T.rec),'100,0%'],['(-) Custo de produção (CMV)',brl(T.cmv),pct(T.cmv/T.rec)],['(-) Impostos',brl(T.imp),pct(T.imp/T.rec)],['(-) Comissão',brl(T.com),pct(T.com/T.rec)],['(-) Frete',brl(T.frete),pct(T.frete/T.rec)],['(-) Financeiro + despesas fixas',brl(T.fin+T.fixo),pct((T.fin+T.fixo)/T.rec)],...(T.bon>0?[[`(-) Bonificação (${T.bonQtd} cx, sem receita)`,brl(T.bon),pct(T.bon/T.rec)]]:[]),['= Resultado',brl(T.res),pct(T.mg)]],
