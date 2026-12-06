@@ -2,7 +2,7 @@
  "name": "Gestão de Compras MultCaixa",
  "short_name": "Compras",
  "description": "Compras, fornecedores, fluxo de caixa e planejamento de compras.",
- "id": "./",
+ "id": "/multcaixa-custos/compras/",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

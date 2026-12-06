@@ -2,7 +2,7 @@
  "name": "Custo de Tanques MultCaixa",
  "short_name": "Tanques",
  "description": "Custo e preço de tanques cilíndricos e retangulares, com insumos do Gestão de Compras.",
- "id": "./",
+ "id": "/multcaixa-custos/tanques/",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

@@ -2,7 +2,7 @@
  "name": "Sistemas MultCaixa",
  "short_name": "MultCaixa",
  "description": "Acesso à Gestão de Compras, ao Simulador de Pedido e ao Custo de Tanques.",
- "id": "./",
+ "id": "/multcaixa-custos/",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
