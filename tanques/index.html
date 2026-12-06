@@ -98,7 +98,7 @@ input.ro{opacity:.75}.ac{text-align:center!important}
 <h2 style="margin-top:18px">Outros materiais (manual)</h2><div id="exl"></div><button class="cp" id="exadd" type="button" style="margin-top:4px">+ Adicionar item</button><div class="row g" style="margin-top:8px"><span>Total outros materiais</span><b id="extot"></b></div><p class="n">Conexões, flanges e outros itens: informe descrição, quantidade e valor unitário. O total entra sem o fator de impostos; só o markup é aplicado sobre ele.</p>
 <details><summary>Parâmetros (editáveis)</summary>
 <div class="p">
-<div><label>Fator de peso (kg/m²·mm)</label><input data-p="fp" inputmode="decimal" value="1,4"></div>
+
 <div><label>Fator de impostos</label><input data-p="fi" inputmode="decimal" value="1,23"></div>
 <div><label>Resíduo (%)</label><input data-p="rs" inputmode="decimal" value="7"></div>
 </div>
@@ -111,7 +111,7 @@ input.ro{opacity:.75}.ac{text-align:center!important}
 <div class="big"><div>PREÇO DE VENDA SUGERIDO<small id="mk"></small></div><b id="pv"></b></div>
 <button class="cp" id="cp" type="button">Copiar resultado</button>
 <button class="cp" id="rp" type="button">Gerar relatório</button>
-<p class="n">Área considera o tanque fechado (tampas incluídas). Peso = área × espessura × fator; custo = peso × custo/kg da mistura × fator de impostos + outros materiais (sem impostos); preço = custo × markup da faixa de volume.</p>
+<p class="n">Área considera o tanque fechado (tampas incluídas). Peso = área × espessura × 1,4 (fixo); custo = peso × custo/kg da mistura × fator de impostos + outros materiais (sem impostos); preço = custo × markup da faixa de volume.</p>
 </section>
 </div>
 <div id="dock" class="on"><div><small>Preço sugerido</small><b id="dpv"></b></div><div style="text-align:right"><small>Custo</small><b id="dcu"></b></div></div>
@@ -140,7 +140,7 @@ function calc(){
  if(pm){vol=K("vl");area=0;}
  else if(tipo==="cil"){var d=K("d"),h=K("h");vol=3.1415*(d/2)*(d/2)*h*1000;area=(d*d*3.14)/4*2+(d*3.14*h);}
  else{var c=K("c"),l=K("l"),a=K("a");vol=c*l*a*1000;area=2*(c*l+c*a+l*a);}
- peso=pm?K("w"):area*K("e")*P("fp");var res=peso*P("rs")/100,mn=$("#mix").value,m=MIX[mn],s=0,t=0;
+ peso=pm?K("w"):area*K("e")*1.4;var res=peso*P("rs")/100,mn=$("#mix").value,m=MIX[mn],s=0,t=0;
  for(var i=0;i<4;i++){s+=m.p[i]*pr(mn,i);t+=m.p[i];}
  var ckg=t?s/t:0,custoT=peso*ckg*P("fi"),ext=exTotal(),extI=ext,custo=custoT+extI;$("#extot").textContent=brl(ext);
  var idx=MK.length-1;for(var z=0;z<MK.length;z++){if(vol<=MK[z].l){idx=z;break;}}
@@ -167,7 +167,7 @@ var RCSS="body{font-family:Arial,sans-serif;color:#1b1d3a;max-width:780px;margin
 function repBody(){var d=window._d,m=MIX[d.mix],t="",i;for(i=0;i<4;i++)t+="<tr><td>"+INS[i]+"</td><td>"+fmt(m.p[i]*100,1)+"%</td><td>"+brl(pr(d.mix,i))+"</td></tr>";
  var R=[["Volume",d.vol?fmt(d.vol,2)+" L":"-"],["Área total",d.pm?"-":fmt(d.area,2)+" m²"],["Peso",fmt(d.peso,2)+" kg"],["Resíduo ("+fmt(P("rs"),1)+"%)",fmt(d.res,2)+" kg"],["Custo da mistura",brl(d.ckg)+"/kg"],["Custo do tanque (c/ impostos)",brl(d.custoT)],["Outros materiais (s/ impostos)",brl(d.ext)],["Custo do produto",brl(d.custo)],["Markup aplicado","× "+fmt(d.mk,2)+" ("+d.faixa+")"],["Preço mínimo (50%)",brl(d.custo*2)],["Custo / preço de venda",d.preco?fmt(d.custo/d.preco*100,1)+"%":"-"]];
  var rr=R.map(function(r){return "<tr><td>"+r[0]+"</td><td>"+r[1]+"</td></tr>"}).join("");
- return '<div class="rh"><img src="'+document.querySelector("header img").src+'" alt="MultCAIXA"><div><h2>Relatório de Simulação de Custo e Preço</h2><small>'+new Date().toLocaleString("pt-BR")+'</small></div></div><h3>Tanque</h3><table><tr><td>Tipo</td><td>'+(d.pm?"Cálculo por peso":(d.tipo==="cil"?"Cilíndrico":"Retangular"))+'</td></tr><tr><td>Dados</td><td>'+d.dims+'</td></tr><tr><td>Mistura</td><td>'+d.mix+'</td></tr></table><h3>Resultado</h3><table>'+rr+'<tr class="t"><td>PREÇO DE VENDA SUGERIDO</td><td>'+brl(d.preco)+'</td></tr></table>'+exRep()+'<h3>Composição da mistura '+d.mix+'</h3><table><tr><th>Insumo</th><th>Percentual</th><th>Preço (R$/kg)</th></tr>'+t+'</table>'+autoNote(d.mix)+'<h3>Parâmetros</h3><table><tr><td>Fator de peso</td><td>'+fmt(P("fp"),2)+' kg/m²·mm</td></tr><tr><td>Fator de impostos</td><td>'+fmt(P("fi"),2)+'</td></tr></table><p class="f">Simulação gerada no Simulador de Custo de Tanques MultCaixa. Valores estimados, sujeitos a revisão.</p>';}
+ return '<div class="rh"><img src="'+document.querySelector("header img").src+'" alt="MultCAIXA"><div><h2>Relatório de Simulação de Custo e Preço</h2><small>'+new Date().toLocaleString("pt-BR")+'</small></div></div><h3>Tanque</h3><table><tr><td>Tipo</td><td>'+(d.pm?"Cálculo por peso":(d.tipo==="cil"?"Cilíndrico":"Retangular"))+'</td></tr><tr><td>Dados</td><td>'+d.dims+'</td></tr><tr><td>Mistura</td><td>'+d.mix+'</td></tr></table><h3>Resultado</h3><table>'+rr+'<tr class="t"><td>PREÇO DE VENDA SUGERIDO</td><td>'+brl(d.preco)+'</td></tr></table>'+exRep()+'<h3>Composição da mistura '+d.mix+'</h3><table><tr><th>Insumo</th><th>Percentual</th><th>Preço (R$/kg)</th></tr>'+t+'</table>'+autoNote(d.mix)+'<h3>Parâmetros</h3><table><tr><td>Fator de peso</td><td>'+fmt(1.4,2)+' kg/m²·mm</td></tr><tr><td>Fator de impostos</td><td>'+fmt(P("fi"),2)+'</td></tr></table><p class="f">Simulação gerada no Simulador de Custo de Tanques MultCaixa. Valores estimados, sujeitos a revisão.</p>';}
 function showRep(){var r=$("#rep");r.innerHTML='<div class="act"><button class="cp" id="rb" type="button">Voltar</button><button class="cp" id="rd" type="button">Baixar (HTML)</button><button class="cp" id="rpr" type="button">Imprimir / PDF</button></div>'+repBody();r.className="card on";document.querySelector(".grid").hidden=true;$("#mxv").hidden=true;$("#dock").className="";
  $("#rb").onclick=function(){view(tipo)};
  $("#rpr").onclick=function(){try{window.print()}catch(e){}};
