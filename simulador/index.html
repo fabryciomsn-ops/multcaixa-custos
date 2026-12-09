@@ -84,7 +84,7 @@ td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
 .c-warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
 .x{border:0;background:transparent;color:var(--mut);min-height:36px;padding:4px 8px;font-size:18px}
 .sub{font-size:12.5px;color:var(--mut)}
-.big{font:800 clamp(34px,5vw,50px)/1 "Inter Tight";font-variant-numeric:tabular-nums}
+.big{font:800 44px/1.05 "Inter Tight";font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;max-width:100%}
 .stbadge{font:800 18px "Inter Tight";padding:8px 14px;border-radius:10px;display:inline-block}
 .compo{display:flex;height:26px;border-radius:7px;overflow:hidden;margin:14px 0 8px;background:var(--line)}
 .compo div{height:100%}
@@ -92,7 +92,7 @@ td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
 .leg i{width:11px;height:11px;border-radius:3px;display:inline-block}
 .bn{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:12px;color:var(--mut)}.items .qb{width:46px;min-height:30px;padding:3px 6px;font-size:13px;text-align:right}.items .qb[readonly]{background:color-mix(in srgb,#d6ae34 14%,var(--inp));border-color:#d6ae34}
 .mix{display:grid;gap:6px;margin-top:6px}
-.mix .r{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 6.5em;gap:8px;align-items:center;font-size:13px}
+.mix .r{display:grid;grid-template-columns:minmax(0,8.5em) minmax(24px,1fr) auto;gap:8px;align-items:center;font-size:13px}.mix .r>span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
 .mix .b{height:14px;position:relative;background:var(--line);border-radius:4px}
 .mix .b span{position:absolute;top:0;bottom:0;border-radius:4px}
 .tips{margin:10px 0 0;padding-left:18px;font-size:13.5px}
@@ -124,6 +124,7 @@ body.vped .mbar,body.vdados .mbar{display:none}main{padding-bottom:90px}}
           <label><span class="lbl">Vendedor / representante</span><input data-p="vendedor"></label>
           <label><span class="lbl">Condição de pagamento</span><input data-p="pagto" placeholder="Ex.: 30/60/90"></label>
           <label><span class="lbl">WhatsApp do cliente</span><input data-p="telCli" inputmode="tel" placeholder="(75) 9 9999-9999"></label>
+          <label><span class="lbl">E-mail do cliente</span><input data-p="emailCli" type="email" inputmode="email" placeholder="cliente@empresa.com.br"></label>
           <label><span class="lbl">WhatsApp do vendedor</span><input data-p="telVend" inputmode="tel" placeholder="sai na proposta"></label>
           <label><span class="lbl">Prazo de entrega</span><input data-p="prazo" placeholder="Ex.: 10 dias úteis"></label>
           <label><span class="lbl">Validade da proposta (dias)</span><input data-p="validade" inputmode="numeric"></label>
@@ -207,7 +208,7 @@ body.vped .mbar,body.vdados .mbar{display:none}main{padding-bottom:90px}}
       <h3 style="font-size:15px;margin-top:18px">Sugestões para fechar com lucro</h3>
       <ul class="tips" id="tips"></ul>
       <div class="acts" style="margin-top:16px">
-        <button class="btn-p" id="propBtn">Proposta para o cliente (PDF)</button><button id="waCli">Enviar proposta no WhatsApp</button>
+        <button class="btn-p" id="propBtn">Proposta para o cliente (PDF)</button><button id="waCli">Enviar proposta no WhatsApp</button><button id="mailCli">Enviar proposta por e-mail</button>
       </div>
       <div class="acts" style="margin-top:8px">
         <button id="pdfBtn">Relatório interno (PDF)</button><button id="waInt">Resumo interno no WhatsApp</button><button id="pedSave">Salvar pedido</button>
@@ -330,21 +331,21 @@ const base=()=>({
   rev:{PE:'REV22 – 21/01/2026',PRFV:'REV22 – 30/05/2024'},editado:'',
   cam:{diesel:7.25,kml:3.5,manut:0.70,deprec:0.50,diaria:400,kmdia:450,cap:40000,base:'valor',valorCarga:130000},
   reg:REGS.map(r=>({...r})),
-  par:{aprov:15,aceit:5,fixo:0,bonN:12,bonM:1}
+  emailBase:'multcaixa@hotmail.com',ejs:{service:'service_9op29v8',template:'proposta_multcaixa',key:'DsnHlQRWCUa7qttSY'},par:{aprov:15,aceit:5,fixo:0,bonN:12,bonM:1}
 });
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const num0=(v,d)=>{const x=parseFloat(v);return isFinite(x)?x:d};
 let D=(()=>{const loc=ls.get('mc_sim_dados_v1');
   if(PUBLICADO&&PUBLICADO.dados&&(!loc||+PUBLICADO.versao>+(loc._base||0))){const d={...base(),...JSON.parse(JSON.stringify(PUBLICADO.dados))};d._base=PUBLICADO.versao;d._pubEm=PUBLICADO.publicado_em||'';d._edPub=d.editado;d._novo=1;return d}
   return loc||base()})();
-const newP=()=>({id:'PED-'+new Date().toLocaleDateString('pt-BR').split('/').reverse().join('')+'-'+String(Math.floor(Math.random()*900+100)),cliente:'',cidade:'',vendedor:'',pagto:'',telCli:'',telVend:'',prazo:'',validade:7,obs:'',comPE:D.comDef.PE,comF:D.comDef.PRFV,freteModo:'reg',regiao:'',ocup:'',valorCarga:'',fretePct:5,freteRs:0,fin:0,desc:0,meta:15,itens:[],ex:false});
+const newP=()=>({id:'PED-'+new Date().toLocaleDateString('pt-BR').split('/').reverse().join('')+'-'+String(Math.floor(Math.random()*900+100)),cliente:'',cidade:'',vendedor:'',pagto:'',telCli:'',emailCli:'',telVend:'',prazo:'',validade:7,obs:'',comPE:D.comDef.PE,comF:D.comDef.PRFV,freteModo:'reg',regiao:'',ocup:'',valorCarga:'',fretePct:5,freteRs:0,fin:0,desc:0,meta:15,itens:[],ex:false});
 let P=null;
 if(typeof D.comDef!=='object')D.comDef={PE:num0(D.comDef,3),PRFV:5};
 /* ao abrir o app a simulação começa sempre vazia (pedidos ficam só em Pedidos salvos); valores padrão continuam */
 P=newP();
-{const b=base();['cam','reg','rev'].forEach(k=>{if(!D[k])D[k]=b[k]});if(D.editado===undefined)D.editado='';if(D.par.bonN===undefined){D.par.bonN=12;D.par.bonM=1}if(D.cam.valorCarga===undefined){D.cam.valorCarga=130000;D.cam.base='valor'}delete D.freteDef}
+{const b=base();['cam','reg','rev'].forEach(k=>{if(!D[k])D[k]=b[k]});if(D.editado===undefined)D.editado='';if(D.emailBase===undefined)D.emailBase='multcaixa@hotmail.com';if(!D.ejs)D.ejs={service:'',template:'',key:''};if(!D.ejs.service)D.ejs.service='service_9op29v8';if(!D.ejs.template)D.ejs.template='proposta_multcaixa';if(!D.ejs.key)D.ejs.key='DsnHlQRWCUa7qttSY';if(D.par.bonN===undefined){D.par.bonN=12;D.par.bonM=1}if(D.cam.valorCarga===undefined){D.cam.valorCarga=130000;D.cam.base='valor'}delete D.freteDef}
 if(P.freteModo==='pct'||!P.freteModo){P.freteModo='reg';if(P.regiao===undefined)P.regiao=0}
-if(P.regiao===undefined)P.regiao=0;if(P.ocup===undefined)P.ocup='';if(P.valorCarga===undefined)P.valorCarga='';if(P.fretePct===undefined)P.fretePct=5;['telCli','telVend','prazo','obs'].forEach(k=>{if(P[k]===undefined)P[k]=''});if(P.validade===undefined)P.validade=7;if(!Array.isArray(P.bon))P.bon=[];if(P.bonAuto){P.itens.forEach(x=>{if(x.b===undefined)x.b=0});delete P.bonAuto}
+if(P.regiao===undefined)P.regiao=0;if(P.ocup===undefined)P.ocup='';if(P.valorCarga===undefined)P.valorCarga='';if(P.fretePct===undefined)P.fretePct=5;['telCli','emailCli','telVend','prazo','obs'].forEach(k=>{if(P[k]===undefined)P[k]=''});if(P.validade===undefined)P.validade=7;if(!Array.isArray(P.bon))P.bon=[];if(P.bonAuto){P.itens.forEach(x=>{if(x.b===undefined)x.b=0});delete P.bonAuto}
 if(P&&P.comPE===undefined){P.comPE=num0(P.com,3);P.comF=D.comDef.PRFV;delete P.com}
 const save=()=>{ls.set('mc_sim_dados_v1',D);ls.set('mc_sim_pedido_v1',P)};
 if(D._novo){delete D._novo;save()}
@@ -430,6 +431,8 @@ function renderItens(){
     <td><button class="x" data-del="${i}" aria-label="Remover item">×</button></td></tr>`).join('');
   $('vazio').hidden=P.itens.length>0;
 }
+function fitBig(){const e=$('resBig');if(!e)return;let fs=44;e.style.fontSize=fs+'px';while(e.scrollWidth>e.clientWidth+1&&fs>18){fs-=2;e.style.fontSize=fs+'px'}}
+addEventListener('resize',()=>fitBig());try{document.fonts&&document.fonts.ready.then(()=>fitBig())}catch(e){}
 function paint(){
   const {it,T}=calc();
   $('sampleNote').hidden=!P.ex;$('pedId').textContent=P.id;
@@ -449,7 +452,7 @@ function paint(){
   if(!T.st){$('mbRes').textContent='—';$('mbMg').textContent='sem itens';$('mbSt').textContent='';b.textContent='';b.className='stbadge';$('resBig').textContent='—';$('resSub').textContent='Adicione produtos ao pedido.';$('compo').innerHTML='';$('leg').innerHTML='';$('mix').innerHTML='';$('tips').innerHTML='';return}
   b.textContent=T.st.t;b.className='stbadge c-'+T.st.c;
   $('mbRes').textContent=(T.res<0?'−':'')+brl(Math.abs(T.res));$('mbRes').style.color=T.res<0?'#ff9a9a':'#9ff0c4';$('mbMg').textContent='margem '+pct(T.mg)+' · '+T.qtd+' cx';$('mbSt').textContent=T.st.t.replace('PEDIDO ','');
-  $('resBig').innerHTML=`<span style="color:var(--${T.res<0?'neg':'pos'})">${T.res<0?'−':''}${brl(Math.abs(T.res))}</span>`;
+  $('resBig').innerHTML=`<span style="color:var(--${T.res<0?'neg':'pos'})">${T.res<0?'−':''}${brl(Math.abs(T.res))}</span>`;fitBig();
   $('resSub').innerHTML=`${T.st.s} · margem <b>${pct(T.mg)}</b> sobre faturamento de <b>${brl(T.rec)}</b> · ${T.qtd} caixas${T.bonQtd?` + ${T.bonQtd} bonificada(s)`:''}`;
   const parts0=[['Custo de produção (CMV)',T.cmv,'#383f85'],['Impostos',T.imp,'#7c84d6'],['Comissão',T.com,'#b0a3e0'],['Frete',T.frete,'#9aa3b8'],['Bonificação (sem receita)',T.bon,'#d6ae34'],['Financeiro + fixo',T.fin+T.fixo,'#c9ccd9'],[T.res<0?'Prejuízo':'Resultado (lucro)',Math.abs(T.res),T.res<0?'var(--neg)':'var(--pos)']];
   const parts=parts0.filter(p=>p[0]!=='Bonificação (sem receita)'||p[1]>0);
@@ -470,7 +473,7 @@ function paint(){
 }
 function fillReg(){$('regSel').innerHTML='<option value="">Selecione a região de entrega…</option>'+D.reg.map((r,i)=>`<option value="${i}">${esc(r.n)}</option>`).join('')}
 function fillP(){fillReg();document.querySelectorAll('[data-p]').forEach(el=>{const v=P[el.dataset.p];el.value=typeof v==='number'&&el.tagName==='INPUT'?n2(v,['freteRs','fretePct'].includes(el.dataset.p)?2:1):v??'';if(el.tagName==='SELECT')el.value=String(v??'')})}
-document.querySelectorAll('[data-p]').forEach(el=>el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{const k=el.dataset.p;P[k]=k==='regiao'&&el.value===''?'':['cliente','cidade','vendedor','pagto','telCli','telVend','prazo','obs','freteModo','ocup','valorCarga'].includes(k)?el.value:num(el.value);save();paint()}));
+document.querySelectorAll('[data-p]').forEach(el=>el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{const k=el.dataset.p;P[k]=k==='regiao'&&el.value===''?'':['cliente','cidade','vendedor','pagto','telCli','emailCli','telVend','prazo','obs','freteModo','ocup','valorCarga'].includes(k)?el.value:num(el.value);save();paint()}));
 $('itens').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f||f==='id')return;const i=+e.target.closest('tr').dataset.i;P.itens[i][f]=num(e.target.value);save();paint()});
 $('itens').addEventListener('change',e=>{const f=e.target.dataset.f;const i=+e.target.closest('tr')?.dataset.i;if(f==='id'){P.itens[i].id=e.target.value;P.itens[i].p=find(e.target.value).preco;save();renderItens();paint()}else if(f==='p'){e.target.value=n2(P.itens[i].p)}});
 $('itens').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!==undefined){P.itens.splice(+d,1);save();renderItens();paint()}});
@@ -629,7 +632,7 @@ function renderDados(){
    [['Outros (% sobre custo da resina)','fx.outros',D.fx.outros],['Energia + aluguel (R$/kg)','fx.en',D.fx.en,4],['Mão de obra (R$/kg)','fx.mo',D.fx.mo,4]].map(r=>`<tr><td class="n">${r[0]}</td><td>${inp(r[1],r[2],r[3]||2)}</td></tr>`).join('');
   const vt=(id,arr,k,l)=>$(id).innerHTML=`<tr><th>Imposto</th><th class="num">%</th></tr>`+arr.map((x,i)=>`<tr><td class="n">${esc(x.n)}</td><td>${inp(k+'.'+i+'.v',x.v)}</td></tr>`).join('')+`<tr><td class="n">Comissão padrão (novo pedido)</td><td>${inp('comDef.'+l,D.comDef[l])}</td></tr>`;
   vt('tPEvar',D.varPE,'varPE','PE');vt('tFvar',D.varF,'varF','PRFV');
-  $('tPar').innerHTML=`<tr><th>Parâmetro</th><th class="num">%</th></tr><tr><td class="n">Margem mínima para PEDIDO APROVADO</td><td>${inp('par.aprov',D.par.aprov,1)}</td></tr><tr><td class="n">Margem mínima para PEDIDO ACEITÁVEL</td><td>${inp('par.aceit',D.par.aceit,1)}</td></tr><tr><td class="n">Rateio de despesas fixas (% do preço, opcional)</td><td>${inp('par.fixo',D.par.fixo,1)}</td></tr>`;
+  $('tPar').innerHTML=`<tr><th>Parâmetro</th><th class="num">%</th></tr><tr><td class="n">Margem mínima para PEDIDO APROVADO</td><td>${inp('par.aprov',D.par.aprov,1)}</td></tr><tr><td class="n">Margem mínima para PEDIDO ACEITÁVEL</td><td>${inp('par.aceit',D.par.aceit,1)}</td></tr><tr><td class="n">Rateio de despesas fixas (% do preço, opcional)</td><td>${inp('par.fixo',D.par.fixo,1)}</td></tr><tr><th>E-mail</th><th class="num"></th></tr><tr><td class="n">E-mail da empresa (vai em cópia nas propostas)</td><td><input data-dt="emailBase" value="${esc(D.emailBase||'')}" style="max-width:240px;text-align:left" type="email"></td></tr><tr><th>Envio automático (EmailJS)</th><th class="num"></th></tr><tr><td class="n">Service ID</td><td><input data-dt="ejs.service" value="${esc(D.ejs?.service||'')}" style="max-width:240px;text-align:left" placeholder="service_xxxxxx" spellcheck="false"></td></tr><tr><td class="n">Template ID</td><td><input data-dt="ejs.template" value="${esc(D.ejs?.template||'')}" style="max-width:240px;text-align:left" placeholder="template_xxxxxx" spellcheck="false"></td></tr><tr><td class="n">Public Key</td><td><input data-dt="ejs.key" value="${esc(D.ejs?.key||'')}" style="max-width:240px;text-align:left" spellcheck="false"></td></tr><tr><td class="n" colspan="2"><span class="sub">Com os 3 campos preenchidos (e publicados para todos), o botão "Enviar proposta por e-mail" envia sozinho a proposta formatada (logo, itens, total e condições) pelo e-mail da empresa.</span> <button type="button" id="ejsTest" style="margin-top:6px">Enviar e-mail de teste para o e-mail da empresa</button> <span class="sub" id="ejsMsg"></span></td></tr>`;
   const C=D.cam;
   $('tCam').innerHTML=`<tr><th>Parâmetro</th><th class="num">Valor</th></tr><tr><td class="n">Ocupação calculada por</td><td><select id="camBase" style="max-width:200px;margin-left:auto;display:block"><option value="valor"${C.base!=='litros'?' selected':''}>Valor da carga (R$)</option><option value="litros"${C.base==='litros'?' selected':''}>Litros de caixa</option></select></td></tr>`+[['Valor padrão por carga (R$)','cam.valorCarga',C.valorCarga],['Diesel S10 (R$/L)','cam.diesel',C.diesel],['Consumo médio (km/L)','cam.kml',C.kml,1],['Manutenção + pneus (R$/km)','cam.manut',C.manut],['Depreciação + seguro + licenciamento (R$/km)','cam.deprec',C.deprec],['Diária da equipe — motorista + ajudante, alimentação e pernoite (R$/dia)','cam.diaria',C.diaria],['Km rodados por dia','cam.kmdia',C.kmdia,0],['Capacidade por viagem — se calcular por litros (L)','cam.cap',C.cap,0]].map(r=>`<tr><td class="n">${r[0]}</td><td>${inp(r[1],r[2],r[3]??2)}</td></tr>`).join('');
   $('tRev').innerHTML=`<tr><th>Ficha</th><th class="num">Revisão</th></tr><tr><td class="n">Polietileno</td><td><input data-dt="rev.PE" value="${esc(D.rev.PE)}" style="max-width:220px;text-align:left"></td></tr><tr><td class="n">Fibra (PRFV)</td><td><input data-dt="rev.PRFV" value="${esc(D.rev.PRFV)}" style="max-width:220px;text-align:left"></td></tr><tr><td class="n">Última alteração nesta aba</td><td class="num" id="edLbl">${esc(D.editado||'—')}</td></tr>`;
@@ -659,7 +662,7 @@ function paintDados(){
     document.querySelectorAll(`[data-cp="${p.id}"]`).forEach(e=>e.textContent=brl(c.cp));document.querySelectorAll(`[data-mp="${p.id}"]`).forEach(e=>e.textContent=brl(c.mp));document.querySelectorAll(`[data-mn="${p.id}"]`).forEach(e=>e.textContent=brl(c.cp/(1-v)))});
 }
 $('v-dados').addEventListener('input',e=>{const pth=e.target.dataset.d;if(!pth)return;const ks=pth.split('.');let o=D;ks.slice(0,-1).forEach(k=>o=o[k]);o[ks.at(-1)]=num(e.target.value);marcaEd();save();paintDados();paint()});
-$('v-dados').addEventListener('change',e=>{const pth=e.target.dataset.dt;if(!pth)return;const ks=pth.split('.');D[ks[0]][ks[1]]=e.target.value;marcaEd();save()});
+$('v-dados').addEventListener('change',e=>{const pth=e.target.dataset.dt;if(!pth)return;const ks=pth.split('.');if(ks.length===1)D[ks[0]]=e.target.value.trim();else D[ks[0]][ks[1]]=e.target.value;marcaEd();save()});
 function marcaEd(){D.editado=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});const l=$('edLbl');if(l)l.textContent=D.editado;if($('pubInfo'))pubInfo()}
 $('rstBtn').onclick=()=>{const b=$('rstBtn');if(b.dataset.c){D=base();save();renderDados();fillAdd();fillP();paint();b.textContent='Restaurar fichas técnicas';delete b.dataset.c;$('dMsg').textContent='Dados restaurados.'}else{b.dataset.c=1;b.textContent='Clique de novo para confirmar';setTimeout(()=>{if(b.dataset.c){delete b.dataset.c;b.textContent='Restaurar fichas técnicas'}},4000)}};
 let downloads=null;
@@ -735,10 +738,11 @@ function linhasProposta(){const {it,T}=calc();
   const BA=(T.bonIt||[]).map(b=>({nome:b.p.nome,q:b.q}));
   const cheio=it.reduce((a,r)=>a+r.x.p*r.x.q,0);
   return{it,T,L,BA,cheio,desc:cheio-T.rec}}
-function gerarProposta(){
+let LOGO_LEVE=null;try{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=400;c.height=Math.round(400*im.height/im.width);const g=c.getContext('2d');g.fillStyle='#383f85';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);LOGO_LEVE=c.toDataURL('image/jpeg',0.72)}catch(e){}};im.src=LOGO}catch(e){}
+function gerarProposta(o={}){
   const {T,L,BA,cheio,desc}=linhasProposta();if(!L.length)return null;
-  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const W=210,H=297,navy=[56,63,133];
-  doc.setFillColor(...navy);doc.rect(0,0,W,30,'F');try{doc.addImage(LOGO,'JPEG',12,7,74,16)}catch(e){}
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',compress:true});const W=210,H=297,navy=[56,63,133];
+  doc.setFillColor(...navy);doc.rect(0,0,W,30,'F');try{doc.addImage(o.leve&&LOGO_LEVE?LOGO_LEVE:LOGO,'JPEG',12,7,74,16)}catch(e){}
   doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('PROPOSTA COMERCIAL',W-12,14,{align:'right'});
   doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(`Nº ${P.id}  ·  ${new Date().toLocaleDateString('pt-BR')}`,W-12,21,{align:'right'});
   doc.setTextColor(30,30,50);let y=40;
@@ -789,6 +793,55 @@ $('waCli').onclick=async()=>{const m=$('pdfMsg');if(!P.itens.length){m.textConte
   if(window.jspdf&&navigator.canShare){try{const doc=gerarProposta();const f=new File([doc.output('blob')],nomeProp(),{type:'application/pdf'});
     if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Proposta MultCaixa',text:textoCliente()});m.textContent='Proposta compartilhada.';return}}catch(e){if(e&&e.name==='AbortError'){m.textContent='Envio cancelado.';return}}}
   abreWa(fone,textoCliente());m.textContent=fone?'Abrindo o WhatsApp do cliente com o resumo da proposta.':'Abrindo o WhatsApp: escolha o contato (preencha o WhatsApp do cliente para ir direto).'};
+function textoEmail(){const {T,L,BA}=linhasProposta();
+  const l=[`Prezado(a)${P.cliente?' '+P.cliente:''},`,'',`Conforme conversamos, segue a proposta comercial MultCaixa Nº ${P.id}.`,'','Resumo:'];
+  L.forEach(x=>{l.push(`- ${x.q}x ${x.nome}: ${brl(x.pu)} un = ${brl(x.tot)}`);if(x.b)l.push(`  + ${x.b}x bonificação (cortesia)`)});
+  BA.forEach(b=>l.push(`- ${b.q}x ${b.nome}: bonificação (cortesia)`));
+  l.push('',`Total do pedido: ${brl(T.rec)}`,`Condição de pagamento: ${P.pagto||'a combinar'}`,`Frete: ${freteCli(T)}`,`Prazo de entrega: ${P.prazo||'a combinar'}`,`Validade da proposta: até ${validadeAte()}`);
+  if(P.obs)l.push(`Observações: ${P.obs}`);
+  l.push('','A proposta completa está em anexo (PDF).','','Ficamos à disposição.','','Atenciosamente,');
+  if(P.vendedor)l.push(P.vendedor);l.push('MultCaixa');if(P.telVend)l.push('WhatsApp: '+P.telVend);if(D.emailBase)l.push(D.emailBase);return l.join('\n')}
+const ejsOk=()=>{const c=D.ejs||{};return!!(c.service&&c.template&&c.key)};
+async function ejsEnviar(params){const c=D.ejs;const body=JSON.stringify({service_id:c.service.trim(),template_id:c.template.trim(),user_id:c.key.trim(),template_params:params});
+  if(body.length>50000)throw new Error(`e-mail com ${Math.round(body.length/1024)} KB passa do limite de 50 KB do plano grátis do EmailJS (diminua os itens ou use o plano pago)`);
+  const r=await fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},body});
+  if(!r.ok){const t=await r.text().catch(()=>'');throw new Error(`EmailJS respondeu ${r.status}${t?': '+t.slice(0,160):''}`)}}
+const LOGO_URL='https://fabryciomsn-ops.github.io/multcaixa-custos/simulador/logo_email.jpg';
+function htmlEmail(){const {T,L,BA,cheio,desc}=linhasProposta();const e=esc,NV='#383f85';
+  const td='padding:8px 10px;border-bottom:1px solid #e3e5f0;font-size:13px;color:#151733';const tr='text-align:right;white-space:nowrap';
+  let rows='';L.forEach(x=>{rows+=`<tr><td style="${td}">${e(x.nome)}</td><td style="${td};${tr}">${x.q}</td><td style="${td};${tr}">${brl(x.pu)}</td><td style="${td};${tr}"><b>${brl(x.tot)}</b></td></tr>`;
+    if(x.b)rows+=`<tr><td style="${td};color:#2e7d32">+ ${x.b} bonificação (cortesia)</td><td style="${td};${tr};color:#2e7d32">${x.b}</td><td style="${td};${tr};color:#2e7d32">—</td><td style="${td};${tr};color:#2e7d32">R$ 0,00</td></tr>`});
+  BA.forEach(b=>rows+=`<tr><td style="${td};color:#2e7d32">${e(b.nome)} — bonificação (cortesia)</td><td style="${td};${tr};color:#2e7d32">${b.q}</td><td style="${td};${tr};color:#2e7d32">—</td><td style="${td};${tr};color:#2e7d32">R$ 0,00</td></tr>`);
+  const cond=[['Condição de pagamento',P.pagto||'a combinar'],['Frete',freteCli(T)],['Prazo de entrega',P.prazo||'a combinar'],['Validade da proposta','até '+validadeAte()]];if(P.obs)cond.push(['Observações',P.obs]);
+  const condH=cond.map(([k,v])=>`<tr><td style="padding:5px 0;font-size:13px;color:#5a5f7a;width:45%">${e(k)}</td><td style="padding:5px 0;font-size:13px;color:#151733"><b>${e(v)}</b></td></tr>`).join('');
+  const ass=[P.vendedor?`<b>${e(P.vendedor)}</b>`:'','MultCaixa',P.telVend?'WhatsApp: '+e(P.telVend):'',D.emailBase?e(D.emailBase):''].filter(Boolean).join('<br>');
+  return `<div style="background:#f2f3f8;padding:16px 0;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden;border-collapse:collapse">
+<tr><td style="background:${NV};padding:16px 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td><img src="${LOGO_URL}" alt="MultCaixa" width="200" style="display:block;border:0;max-width:200px"></td><td style="text-align:right;color:#fff;font-size:15px"><b>PROPOSTA COMERCIAL</b><br><span style="font-size:12px">Nº ${e(P.id)} · ${new Date().toLocaleDateString('pt-BR')}</span></td></tr></table></td></tr>
+<tr><td style="padding:20px 20px 6px;font-size:14px;color:#151733;line-height:1.5">Prezado(a)${P.cliente?' <b>'+e(P.cliente)+'</b>':''},<br><br>Conforme conversamos, segue a proposta comercial MultCaixa${P.cidade?' para '+e(P.cidade):''}.</td></tr>
+<tr><td style="padding:10px 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr style="background:${NV}"><th style="padding:8px 10px;color:#fff;font-size:12px;text-align:left">Produto</th><th style="padding:8px 10px;color:#fff;font-size:12px;text-align:right">Qtd</th><th style="padding:8px 10px;color:#fff;font-size:12px;text-align:right">Preço un.</th><th style="padding:8px 10px;color:#fff;font-size:12px;text-align:right">Total</th></tr>${rows}
+${desc>0.005?`<tr><td colspan="3" style="${td};${tr};color:#5a5f7a">Valor de tabela</td><td style="${td};${tr};color:#5a5f7a">${brl(cheio)}</td></tr><tr><td colspan="3" style="${td};${tr};color:#2e7d32">Desconto concedido</td><td style="${td};${tr};color:#2e7d32">- ${brl(desc)}</td></tr>`:''}
+<tr><td colspan="3" style="padding:10px;text-align:right;font-size:15px;color:${NV}"><b>TOTAL DO PEDIDO</b></td><td style="padding:10px;text-align:right;font-size:16px;color:${NV};white-space:nowrap"><b>${brl(T.rec)}</b></td></tr></table></td></tr>
+<tr><td style="padding:6px 20px 10px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${condH}</table></td></tr>
+<tr><td style="padding:10px 20px 20px;font-size:14px;color:#151733;line-height:1.5">Ficamos à disposição para qualquer ajuste.<br><br>Atenciosamente,<br>${ass}</td></tr>
+<tr><td style="background:${NV};padding:10px 20px;color:#c9cbe6;font-size:11px;text-align:center">MultCaixa · Reservatórios de polietileno e fibra de vidro · Feira de Santana - BA</td></tr></table></div>`}
+async function enviaPropostaAuto(para,cc,assunto){
+  await ejsEnviar({to_email:para,cc_email:cc||'',reply_to:cc||para,subject:assunto,html:htmlEmail(),message:textoEmail(),cliente:P.cliente||'',vendedor:P.vendedor||''})}
+$('v-dados').addEventListener('click',e=>{if(e.target.id==='ejsTest')ejsTeste()});
+async function ejsTeste(){const m=$('ejsMsg');if(!ejsOk()){m.textContent='Preencha Service ID, Template ID e Public Key.';return}const to=String(D.emailBase||'').trim();if(!to){m.textContent='Preencha o e-mail da empresa.';return}
+  m.textContent='Enviando teste…';try{await ejsEnviar({to_email:to,cc_email:'',reply_to:to,subject:'Teste — Simulador de Pedido MultCaixa',html:'<div style="font-family:Arial;font-size:14px">E-mail de teste do <b>Simulador de Pedido MultCaixa</b>. Se chegou, o envio automático está funcionando.</div>',cliente:'',vendedor:''});m.innerHTML='<b style="color:var(--pos)">Teste enviado</b> para '+esc(to)+'. Confira a caixa de entrada (e o spam).'}catch(e){m.innerHTML='<b style="color:var(--neg)">Falhou:</b> '+esc(e.message||e)}};
+$('mailCli').onclick=async()=>{
+  if(ejsOk()&&P.itens.length){const m=$('pdfMsg');const para=String(P.emailCli||'').trim(),cc=String(D.emailBase||'').trim();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(para)){m.innerHTML='<b style="color:var(--neg)">Preencha o e-mail do cliente</b> em Dados do pedido para enviar.';return}
+    const b=$('mailCli');b.disabled=true;m.textContent='Enviando a proposta por e-mail…';
+    try{await enviaPropostaAuto(para,cc,`Proposta comercial MultCaixa Nº ${P.id}${P.cliente?' — '+P.cliente:''}`);
+      m.innerHTML=`<b style="color:var(--pos)">Proposta enviada</b> para ${esc(para)}${cc&&cc.toLowerCase()!==para.toLowerCase()?' com cópia para '+esc(cc):''}, com a proposta formatada no corpo do e-mail.`;P.enviadoEm=new Date().toLocaleString('pt-BR');save()}
+    catch(e){m.innerHTML=`<b style="color:var(--neg)">Não enviou:</b> ${esc(e.message||e)}. Tente de novo ou use o modo manual.`}finally{b.disabled=false}return}const m=$('pdfMsg');if(!P.itens.length){m.textContent='Adicione itens antes de enviar.';return}
+  const para=String(P.emailCli||'').trim(),cc=String(D.emailBase||'').trim();
+  const assunto=`Proposta comercial MultCaixa Nº ${P.id}${P.cliente?' — '+P.cliente:''}`;
+  let baixou=false;if(window.jspdf){try{const doc=gerarProposta();const r=await saveFile(nomeProp(),doc.output('blob'),()=>doc.save(nomeProp()));baixou=r==='ok'}catch(e){}}
+  const q=[`subject=${encodeURIComponent(assunto)}`,`body=${encodeURIComponent(textoEmail())}`];if(cc&&cc.toLowerCase()!==para.toLowerCase())q.unshift(`cc=${encodeURIComponent(cc)}`);
+  const a=document.createElement('a');a.href=`mailto:${encodeURIComponent(para)}?${q.join('&')}`;document.body.appendChild(a);a.click();a.remove();
+  m.innerHTML=`Abrindo o e-mail${para?' para <b>'+esc(para)+'</b>':''}${cc?` com cópia para <b>${esc(cc)}</b>`:''}, já com assunto e mensagem.${baixou?` <b>Anexe o PDF ${esc(nomeProp())}</b> que acabou de ser baixado.`:''}${para?'':' Preencha o e-mail do cliente para ir direto.'}`};
 $('waInt').onclick=()=>{if(!P.itens.length){$('pdfMsg').textContent='Adicione itens antes de enviar.';return}abreWa('',textoInterno());$('pdfMsg').textContent='Abrindo o WhatsApp com o resumo interno (escolha o gerente).'};
 
 /* ---------- Relatório PDF ---------- */
