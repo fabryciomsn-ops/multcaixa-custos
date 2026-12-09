@@ -123,6 +123,11 @@ body.vped .mbar,body.vdados .mbar{display:none}main{padding-bottom:90px}}
           <label><span class="lbl">Cidade / UF</span><input data-p="cidade" placeholder="Feira de Santana - BA"></label>
           <label><span class="lbl">Vendedor / representante</span><input data-p="vendedor"></label>
           <label><span class="lbl">Condição de pagamento</span><input data-p="pagto" placeholder="Ex.: 30/60/90"></label>
+          <label><span class="lbl">WhatsApp do cliente</span><input data-p="telCli" inputmode="tel" placeholder="(75) 9 9999-9999"></label>
+          <label><span class="lbl">WhatsApp do vendedor</span><input data-p="telVend" inputmode="tel" placeholder="sai na proposta"></label>
+          <label><span class="lbl">Prazo de entrega</span><input data-p="prazo" placeholder="Ex.: 10 dias úteis"></label>
+          <label><span class="lbl">Validade da proposta (dias)</span><input data-p="validade" inputmode="numeric"></label>
+          <label style="grid-column:1/-1"><span class="lbl">Observações para o cliente (saem na proposta)</span><input data-p="obs" placeholder="Ex.: instalação por conta do cliente"></label>
         </div>
         <div class="grid g4" style="margin-top:12px">
           <label><span class="lbl">Comissão Polietileno (%)</span><input data-p="comPE" inputmode="decimal"></label>
@@ -202,8 +207,12 @@ body.vped .mbar,body.vdados .mbar{display:none}main{padding-bottom:90px}}
       <h3 style="font-size:15px;margin-top:18px">Sugestões para fechar com lucro</h3>
       <ul class="tips" id="tips"></ul>
       <div class="acts" style="margin-top:16px">
-        <button class="btn-p" id="pdfBtn">Gerar relatório (PDF)</button><button id="pedSave">Salvar pedido</button>
+        <button class="btn-p" id="propBtn">Proposta para o cliente (PDF)</button><button id="waCli">Enviar proposta no WhatsApp</button>
       </div>
+      <div class="acts" style="margin-top:8px">
+        <button id="pdfBtn">Relatório interno (PDF)</button><button id="waInt">Resumo interno no WhatsApp</button><button id="pedSave">Salvar pedido</button>
+      </div>
+      <p class="sub" style="margin:6px 0 0">A proposta e a mensagem para o cliente não mostram custos nem margem. O relatório e o resumo interno são só para a empresa.</p>
       <p class="sub" id="pdfMsg"></p>
     </aside>
   </div>
@@ -328,13 +337,13 @@ const num0=(v,d)=>{const x=parseFloat(v);return isFinite(x)?x:d};
 let D=(()=>{const loc=ls.get('mc_sim_dados_v1');
   if(PUBLICADO&&PUBLICADO.dados&&(!loc||+PUBLICADO.versao>+(loc._base||0))){const d={...base(),...JSON.parse(JSON.stringify(PUBLICADO.dados))};d._base=PUBLICADO.versao;d._pubEm=PUBLICADO.publicado_em||'';d._edPub=d.editado;d._novo=1;return d}
   return loc||base()})();
-const newP=()=>({id:'PED-'+new Date().toLocaleDateString('pt-BR').split('/').reverse().join('')+'-'+String(Math.floor(Math.random()*900+100)),cliente:'',cidade:'',vendedor:'',pagto:'',comPE:D.comDef.PE,comF:D.comDef.PRFV,freteModo:'reg',regiao:0,ocup:'',valorCarga:'',fretePct:5,freteRs:0,fin:0,desc:0,meta:15,itens:[],ex:false});
+const newP=()=>({id:'PED-'+new Date().toLocaleDateString('pt-BR').split('/').reverse().join('')+'-'+String(Math.floor(Math.random()*900+100)),cliente:'',cidade:'',vendedor:'',pagto:'',telCli:'',telVend:'',prazo:'',validade:7,obs:'',comPE:D.comDef.PE,comF:D.comDef.PRFV,freteModo:'reg',regiao:0,ocup:'',valorCarga:'',fretePct:5,freteRs:0,fin:0,desc:0,meta:15,itens:[],ex:false});
 let P=ls.get('mc_sim_pedido_v1');
 if(!P){P=newP();P.ex=true;P.cliente='Cliente exemplo';P.cidade='Salvador - BA';P.regiao=1;P.itens=[{id:'Cx1000Pe',q:40,p:288},{id:'Cx500Pe',q:20,p:185},{id:'Cx2000F',q:10,p:867.18},{id:'Cx5000F',q:4,p:1977.68},{id:'Cx1000F',q:15,p:336.91}]}
 if(typeof D.comDef!=='object')D.comDef={PE:num0(D.comDef,3),PRFV:5};
 {const b=base();['cam','reg','rev'].forEach(k=>{if(!D[k])D[k]=b[k]});if(D.editado===undefined)D.editado='';if(D.par.bonN===undefined){D.par.bonN=12;D.par.bonM=1}if(D.cam.valorCarga===undefined){D.cam.valorCarga=130000;D.cam.base='valor'}delete D.freteDef}
 if(P.freteModo==='pct'||!P.freteModo){P.freteModo='reg';if(P.regiao===undefined)P.regiao=0}
-if(P.regiao===undefined)P.regiao=0;if(P.ocup===undefined)P.ocup='';if(P.valorCarga===undefined)P.valorCarga='';if(P.fretePct===undefined)P.fretePct=5;if(!Array.isArray(P.bon))P.bon=[];if(P.bonAuto){P.itens.forEach(x=>{if(x.b===undefined)x.b=0});delete P.bonAuto}
+if(P.regiao===undefined)P.regiao=0;if(P.ocup===undefined)P.ocup='';if(P.valorCarga===undefined)P.valorCarga='';if(P.fretePct===undefined)P.fretePct=5;['telCli','telVend','prazo','obs'].forEach(k=>{if(P[k]===undefined)P[k]=''});if(P.validade===undefined)P.validade=7;if(!Array.isArray(P.bon))P.bon=[];if(P.bonAuto){P.itens.forEach(x=>{if(x.b===undefined)x.b=0});delete P.bonAuto}
 if(P&&P.comPE===undefined){P.comPE=num0(P.com,3);P.comF=D.comDef.PRFV;delete P.com}
 const save=()=>{ls.set('mc_sim_dados_v1',D);ls.set('mc_sim_pedido_v1',P)};
 if(D._novo){delete D._novo;save()}
@@ -458,7 +467,7 @@ function paint(){
 }
 function fillReg(){$('regSel').innerHTML=D.reg.map((r,i)=>`<option value="${i}">${esc(r.n)}</option>`).join('')}
 function fillP(){fillReg();document.querySelectorAll('[data-p]').forEach(el=>{const v=P[el.dataset.p];el.value=typeof v==='number'&&el.tagName==='INPUT'?n2(v,['freteRs','fretePct'].includes(el.dataset.p)?2:1):v??'';if(el.tagName==='SELECT')el.value=String(v??'')})}
-document.querySelectorAll('[data-p]').forEach(el=>el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{const k=el.dataset.p;P[k]=['cliente','cidade','vendedor','pagto','freteModo','ocup','valorCarga'].includes(k)?el.value:num(el.value);save();paint()}));
+document.querySelectorAll('[data-p]').forEach(el=>el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{const k=el.dataset.p;P[k]=['cliente','cidade','vendedor','pagto','telCli','telVend','prazo','obs','freteModo','ocup','valorCarga'].includes(k)?el.value:num(el.value);save();paint()}));
 $('itens').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f||f==='id')return;const i=+e.target.closest('tr').dataset.i;P.itens[i][f]=num(e.target.value);save();paint()});
 $('itens').addEventListener('change',e=>{const f=e.target.dataset.f;const i=+e.target.closest('tr')?.dataset.i;if(f==='id'){P.itens[i].id=e.target.value;P.itens[i].p=find(e.target.value).preco;save();renderItens();paint()}else if(f==='p'){e.target.value=n2(P.itens[i].p)}});
 $('itens').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!==undefined){P.itens.splice(+d,1);save();renderItens();paint()}});
@@ -470,7 +479,7 @@ $('limpaItBtn').onclick=()=>{const b=$('limpaItBtn');if(!P.itens.length&&!P.bon.
     clearTimeout(b._t);b._t=setTimeout(()=>{delete b.dataset.ok;b.textContent='Limpar produtos';b.style.color='';b.style.borderColor=''},4000);return}
   delete b.dataset.ok;b.textContent='Limpar produtos';b.style.color='';b.style.borderColor='';
   P.itens=[];P.bon=[];P.ex=false;save();renderItens();renderBon();paint()};
-$('limparBtn').onclick=()=>{const keep={vendedor:P.vendedor,meta:P.meta};P={...newP(),...keep,bon:[]};save();fillP();renderItens();renderBon();paint()};
+$('limparBtn').onclick=()=>{const keep={vendedor:P.vendedor,telVend:P.telVend,meta:P.meta};P={...newP(),...keep,bon:[]};save();fillP();renderItens();renderBon();paint()};
 
 
 /* ---------- Bonificação ---------- */
@@ -712,6 +721,72 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>aba(b.dataset
 $('lockForm').onsubmit=e=>{e.preventDefault();if(hsh($('lockPw').value)===SENHA_HASH){liberado=true;$('lockPw').value='';$('lockMsg').textContent='';aba('dados')}else{$('lockMsg').textContent='Senha incorreta.';$('lockPw').select()}};
 $('lockBtn').onclick=()=>{liberado=!SENHA_HASH;aba(liberado?'dados':'sim')};
 $('lockBtn').hidden=!SENHA_HASH;
+
+/* ---------- Proposta para o cliente + WhatsApp ---------- */
+const soDig=t=>String(t||'').replace(/\D/g,'');
+const foneWa=t=>{let d=soDig(t);if(!d)return '';if(d.length<=11)d='55'+d;return d};
+function validadeAte(){const d=new Date();d.setDate(d.getDate()+Math.max(0,num(P.validade)||0));return d.toLocaleDateString('pt-BR')}
+function freteCli(T){return T.F.modo==='fob'?'Por conta do cliente (retira na fábrica)':`Incluso${P.cidade?' — entrega em '+P.cidade:''}`}
+function linhasProposta(){const {it,T}=calc();
+  const L=it.map(r=>({nome:r.p.nome,q:r.x.q,pu:r.pr,tot:r.rec,b:r.b}));
+  const BA=(T.bonIt||[]).map(b=>({nome:b.p.nome,q:b.q}));
+  const cheio=it.reduce((a,r)=>a+r.x.p*r.x.q,0);
+  return{it,T,L,BA,cheio,desc:cheio-T.rec}}
+function gerarProposta(){
+  const {T,L,BA,cheio,desc}=linhasProposta();if(!L.length)return null;
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const W=210,H=297,navy=[56,63,133];
+  doc.setFillColor(...navy);doc.rect(0,0,W,30,'F');try{doc.addImage(LOGO,'JPEG',12,7,74,16)}catch(e){}
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('PROPOSTA COMERCIAL',W-12,14,{align:'right'});
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(`Nº ${P.id}  ·  ${new Date().toLocaleDateString('pt-BR')}`,W-12,21,{align:'right'});
+  doc.setTextColor(30,30,50);let y=40;
+  const kv=(k,v,x,yy)=>{doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(k,x,yy);const w=doc.getTextWidth(k+' ');doc.setFont('helvetica','normal');doc.text(String(v||'—'),x+w,yy)};
+  kv('Cliente:',P.cliente,12,y);kv('Cidade / UF:',P.cidade,110,y);y+=6;
+  kv('Contato:',P.telCli,12,y);kv('Vendedor:',P.vendedor,110,y);y+=8;
+  const body=[];L.forEach(l=>{body.push([l.nome,String(l.q),brl(l.pu),brl(l.tot)]);if(l.b)body.push([`   + ${l.nome} — bonificação`,String(l.b),'cortesia','R$ 0,00'])});
+  BA.forEach(b=>body.push([`${b.nome} — bonificação`,String(b.q),'cortesia','R$ 0,00']));
+  doc.autoTable({startY:y,head:[['Produto','Qtd','Preço unit.','Total']],body,foot:[['Total do pedido',String(T.qtd+(T.bonQtd||0)),'',brl(T.rec)]],
+    styles:{fontSize:9.5,cellPadding:2.4},headStyles:{fillColor:navy},footStyles:{fillColor:[230,232,245],textColor:[20,20,50],fontStyle:'bold',fontSize:10.5},
+    columnStyles:{1:{halign:'right',cellWidth:18},2:{halign:'right',cellWidth:32},3:{halign:'right',cellWidth:34}},
+    didParseCell:d=>{if(d.section==='body'&&String(d.row.raw[2])==='cortesia'){d.cell.styles.textColor=[14,122,69];d.cell.styles.fontStyle='italic'}}});
+  y=doc.lastAutoTable.finalY+8;
+  if(desc>0.5||T.bonQtd){doc.setFillColor(234,246,239);const hh=T.bonQtd&&desc>0.5?17:11;doc.roundedRect(12,y-5,W-24,hh,2,2,'F');doc.setTextColor(14,122,69);doc.setFont('helvetica','bold');doc.setFontSize(10);
+    let yy=y+1;if(desc>0.5){doc.text(`Desconto concedido: ${brl(desc)} (${pct(desc/cheio)})`,16,yy);yy+=6}
+    if(T.bonQtd){doc.text(`Bonificação: ${T.bonQtd} caixa(s) sem custo — equivalente a ${brl(T.bonTab)} em produtos`,16,yy)}
+    y+=hh+4}
+  doc.setTextColor(30,30,50);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Condições comerciais',12,y);y+=2;
+  const cond=[['Condição de pagamento',P.pagto||'A combinar'],['Frete',freteCli(T)],['Prazo de entrega',P.prazo||'A combinar'],['Validade da proposta',`${n2(num(P.validade),0)} dias (até ${validadeAte()})`]];
+  if(P.obs)cond.push(['Observações',P.obs]);
+  doc.autoTable({startY:y+2,body:cond,theme:'plain',styles:{fontSize:10,cellPadding:1.8},columnStyles:{0:{fontStyle:'bold',cellWidth:50}}});
+  y=doc.lastAutoTable.finalY+10;
+  doc.setFontSize(9.5);doc.setFont('helvetica','normal');doc.setTextColor(60,60,80);
+  doc.text(doc.splitTextToSize('Agradecemos a oportunidade. Ficamos à disposição para qualquer ajuste nesta proposta.',W-24),12,y);y+=10;
+  if(P.vendedor||P.telVend){doc.setFont('helvetica','bold');doc.text(P.vendedor||'',12,y);doc.setFont('helvetica','normal');if(P.telVend)doc.text('WhatsApp: '+P.telVend,12,y+5)}
+  doc.setDrawColor(...navy);doc.line(12,H-14,W-12,H-14);doc.setFontSize(8.5);doc.setTextColor(100,100,120);
+  doc.text('MultCaixa · Reservatórios de polietileno e fibra de vidro · Feira de Santana - BA',W/2,H-9,{align:'center'});
+  return doc}
+const nomeProp=()=>`Proposta_MultCaixa_${(P.cliente||P.id).replace(/[^\p{L}\p{N}]+/gu,'_')}.pdf`;
+function textoCliente(){const {T,L,BA}=linhasProposta();
+  const l=[`*Proposta MultCaixa* — Nº ${P.id}`];if(P.cliente)l.push(`Cliente: ${P.cliente}`);l.push('');
+  L.forEach(x=>{l.push(`• ${x.q}x ${x.nome} — ${brl(x.pu)} un = ${brl(x.tot)}`);if(x.b)l.push(`   + ${x.b}x bonificação (cortesia)`)});
+  BA.forEach(b=>l.push(`• ${b.q}x ${b.nome} — bonificação (cortesia)`));
+  l.push('',`*Total: ${brl(T.rec)}*`);l.push(`Pagamento: ${P.pagto||'a combinar'}`,`Frete: ${freteCli(T)}`,`Entrega: ${P.prazo||'a combinar'}`,`Validade: até ${validadeAte()}`);
+  if(P.obs)l.push(`Obs.: ${P.obs}`);if(P.vendedor)l.push('',P.vendedor+(P.telVend?' · '+P.telVend:''));return l.join('\n')}
+function textoInterno(){const {it,T}=calc();
+  const l=[`*Pedido ${P.id}* — ${T.st?T.st.t:''}`,`Cliente: ${P.cliente||'—'} · ${P.cidade||''}`,`Vendedor: ${P.vendedor||'—'}`,''];
+  it.forEach(r=>l.push(`• ${r.x.q}${r.b?'+'+r.b:''}x ${curto(r.p.nome)} — ${brl(r.pr)} · margem ${pct(r.mg)}`));
+  l.push('',`Faturamento: ${brl(T.rec)}`,`Resultado: ${brl(T.res)} (margem ${pct(T.mg)})`);if(T.bonQtd)l.push(`Bonificação: ${T.bonQtd} cx (custo ${brl(T.bon)})`);
+  l.push(`Desconto geral: ${n2(num(P.desc),1)}% · Frete: ${brl(T.frete)}`,`Pagamento: ${P.pagto||'—'}`);return l.join('\n')}
+function abreWa(fone,texto){const u=`https://wa.me/${fone}?text=${encodeURIComponent(texto)}`;const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+$('propBtn').onclick=async()=>{const m=$('pdfMsg');if(!P.itens.length){m.textContent='Adicione itens antes de gerar a proposta.';return}
+  if(!window.jspdf){m.textContent='Carregando gerador de PDF… tente de novo em alguns segundos.';return}
+  const doc=gerarProposta();const r=await saveFile(nomeProp(),doc.output('blob'),()=>doc.save(nomeProp()));
+  m.textContent=r==='ok'?'Proposta gerada (sem custos nem margem).':r==='cancel'?'Download cancelado.':'Não foi possível baixar aqui.'};
+$('waCli').onclick=async()=>{const m=$('pdfMsg');if(!P.itens.length){m.textContent='Adicione itens antes de enviar.';return}
+  const fone=foneWa(P.telCli);
+  if(window.jspdf&&navigator.canShare){try{const doc=gerarProposta();const f=new File([doc.output('blob')],nomeProp(),{type:'application/pdf'});
+    if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Proposta MultCaixa',text:textoCliente()});m.textContent='Proposta compartilhada.';return}}catch(e){if(e&&e.name==='AbortError'){m.textContent='Envio cancelado.';return}}}
+  abreWa(fone,textoCliente());m.textContent=fone?'Abrindo o WhatsApp do cliente com o resumo da proposta.':'Abrindo o WhatsApp: escolha o contato (preencha o WhatsApp do cliente para ir direto).'};
+$('waInt').onclick=()=>{if(!P.itens.length){$('pdfMsg').textContent='Adicione itens antes de enviar.';return}abreWa('',textoInterno());$('pdfMsg').textContent='Abrindo o WhatsApp com o resumo interno (escolha o gerente).'};
 
 /* ---------- Relatório PDF ---------- */
 $('pdfBtn').onclick=async()=>{
