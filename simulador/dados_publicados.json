@@ -1,6 +1,6 @@
 {
- "versao": "1796783396666",
- "publicado_em": "08/12/2026, 23:29",
+ "versao": "1796828838721",
+ "publicado_em": "09/12/2026, 12:07",
  "dados": {
   "pe": [
    {
@@ -638,6 +638,12 @@
    "PE:pe": true,
    "PE:ades": false,
    "F:Carbonato de cálcio": false
+  },
+  "emailBase": "multcaixa@hotmail.com",
+  "ejs": {
+   "service": "service_9op29v8",
+   "template": "proposta_multcaixa",
+   "key": "DsnHlQRWCUa7qttSY"
   }
  }
 }
