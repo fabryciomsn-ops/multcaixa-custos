@@ -90,7 +90,7 @@ td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
 .compo div{height:100%}
 .leg{display:grid;grid-template-columns:auto 1fr auto auto;gap:4px 10px;font-size:13.5px;align-items:center}
 .leg i{width:11px;height:11px;border-radius:3px;display:inline-block}
-.tb{margin-top:3px;font-size:11.5px;line-height:1.25}.tb span{display:block}.tb-dn{color:#b26a00;font-weight:700}.tb-up{color:var(--pos);font-weight:600}.tb-ok{color:var(--mut)}.tb-v{color:var(--mut)}.bn{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:12px;color:var(--mut)}.items .qb{width:46px;min-height:30px;padding:3px 6px;font-size:13px;text-align:right}.items .qb[readonly]{background:color-mix(in srgb,#d6ae34 14%,var(--inp));border-color:#d6ae34}
+.out{display:grid;gap:4px;margin-top:5px}.out input,.out select{width:100%;min-height:32px;font-size:13px}.out label{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:4px}.out label input{flex:1}.tb{margin-top:3px;font-size:11.5px;line-height:1.25}.tb span{display:block}.tb-dn{color:#b26a00;font-weight:700}.tb-up{color:var(--pos);font-weight:600}.tb-ok{color:var(--mut)}.tb-v{color:var(--mut)}.bn{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:12px;color:var(--mut)}.items .qb{width:46px;min-height:30px;padding:3px 6px;font-size:13px;text-align:right}.items .qb[readonly]{background:color-mix(in srgb,#d6ae34 14%,var(--inp));border-color:#d6ae34}
 .mix{display:grid;gap:6px;margin-top:6px}
 .mix .r{display:grid;grid-template-columns:minmax(0,8.5em) minmax(24px,1fr) auto;gap:8px;align-items:center;font-size:13px}.mix .r>span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
 .mix .b{height:14px;position:relative;background:var(--line);border-radius:4px}
@@ -297,6 +297,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
     <div class="card"><h3>Regiões de entrega (saindo de Feira de Santana)</h3><p class="sub" style="margin:4px 0 0">Distâncias aproximadas por rodovia até a cidade de referência — confira e ajuste. Custo da viagem = km ida e volta × (diesel ÷ consumo + manutenção + depreciação) + diárias da equipe + pedágios.</p><div class="scroll"><table class="dt" id="tReg"></table></div></div>
     <div class="card"><h3>Parâmetros de aprovação</h3><table class="dt" id="tPar" style="max-width:620px"></table></div>
     <div class="card"><h3>Produtos — Polietileno</h3><div class="scroll"><table class="dt" id="tPE"></table></div></div>
+    <div class="card"><h3>Tampas (vendidas separadas)</h3><p class="sub" style="margin:0 0 6px">Custo da tampa = <input data-d="tampa.pct" inputmode="decimal" style="width:60px;display:inline-block"> % do custo de produção da caixa. Preço de tabela da tampa: em branco usa o mesmo % do preço da caixa.</p><div class="scroll"><table class="dt" id="tTp"></table></div></div>
     <div class="card"><h3>Produtos — Fibra de vidro (PRFV)</h3><div class="scroll"><table class="dt" id="tF"></table></div>
       <div id="recs"></div></div>
   </div>
@@ -331,7 +332,7 @@ const base=()=>({
   rev:{PE:'REV22 – 21/01/2026',PRFV:'REV22 – 30/05/2024'},editado:'',
   cam:{diesel:7.25,kml:3.5,manut:0.70,deprec:0.50,diaria:400,kmdia:450,cap:40000,base:'valor',valorCarga:130000},
   reg:REGS.map(r=>({...r})),
-  emailBase:'multcaixa@hotmail.com',ejs:{service:'service_9op29v8',template:'proposta_multcaixa',key:'DsnHlQRWCUa7qttSY'},par:{aprov:15,aceit:5,fixo:0,bonN:12,bonM:1}
+  emailBase:'multcaixa@hotmail.com',ejs:{service:'service_9op29v8',template:'proposta_multcaixa',key:'DsnHlQRWCUa7qttSY'},par:{aprov:15,aceit:5,fixo:0,bonN:12,bonM:1},tampa:{pct:30,preco:{}}
 });
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const num0=(v,d)=>{const x=parseFloat(v);return isFinite(x)?x:d};
@@ -343,7 +344,7 @@ let P=null;
 if(typeof D.comDef!=='object')D.comDef={PE:num0(D.comDef,3),PRFV:5};
 /* ao abrir o app a simulação começa sempre vazia (pedidos ficam só em Pedidos salvos); valores padrão continuam */
 P=newP();
-{const b=base();['cam','reg','rev'].forEach(k=>{if(!D[k])D[k]=b[k]});if(D.editado===undefined)D.editado='';if(D.emailBase===undefined)D.emailBase='multcaixa@hotmail.com';if(!D.ejs)D.ejs={service:'',template:'',key:''};if(!D.ejs.service)D.ejs.service='service_9op29v8';if(!D.ejs.template)D.ejs.template='proposta_multcaixa';if(!D.ejs.key)D.ejs.key='DsnHlQRWCUa7qttSY';if(D.par.bonN===undefined){D.par.bonN=12;D.par.bonM=1}if(D.cam.valorCarga===undefined){D.cam.valorCarga=130000;D.cam.base='valor'}delete D.freteDef}
+{const b=base();['cam','reg','rev'].forEach(k=>{if(!D[k])D[k]=b[k]});if(D.editado===undefined)D.editado='';if(D.emailBase===undefined)D.emailBase='multcaixa@hotmail.com';if(!D.tampa)D.tampa={pct:30,preco:{}};if(!D.tampa.preco)D.tampa.preco={};if(!D.ejs)D.ejs={service:'',template:'',key:''};if(!D.ejs.service)D.ejs.service='service_9op29v8';if(!D.ejs.template)D.ejs.template='proposta_multcaixa';if(!D.ejs.key)D.ejs.key='DsnHlQRWCUa7qttSY';if(D.par.bonN===undefined){D.par.bonN=12;D.par.bonM=1}if(D.cam.valorCarga===undefined){D.cam.valorCarga=130000;D.cam.base='valor'}delete D.freteDef}
 if(P.freteModo==='pct'||!P.freteModo){P.freteModo='reg';if(P.regiao===undefined)P.regiao=0}
 if(P.regiao===undefined)P.regiao=0;if(P.ocup===undefined)P.ocup='';if(P.valorCarga===undefined)P.valorCarga='';if(P.fretePct===undefined)P.fretePct=5;['telCli','emailCli','telVend','prazo','obs'].forEach(k=>{if(P[k]===undefined)P[k]=''});if(P.validade===undefined)P.validade=7;if(!Array.isArray(P.bon))P.bon=[];if(P.bonAuto){P.itens.forEach(x=>{if(x.b===undefined)x.b=0});delete P.bonAuto}
 if(P&&P.comPE===undefined){P.comPE=num0(P.com,3);P.comF=D.comDef.PRFV;delete P.com}
@@ -362,8 +363,13 @@ const usaC=k=>!!(COMPRAS.itens&&COMPRAS.itens[k])&&D.usarC[k]!==false;
 const ef=(k,man)=>usaC(k)?COMPRAS.itens[k].preco:man;
 const keyPath=k=>k.startsWith('PE:')?'insPE.'+k.slice(3):'insF.'+D.insF.findIndex(i=>'F:'+i.n===k)+'.p';
 const prods=()=>[...D.pe.map(p=>({...p,linha:'PE'})),...D.prfv.map(p=>({...p,linha:'PRFV'}))];
-const find=id=>prods().find(p=>p.id===id);
+const tPreco=b=>{const v=D.tampa.preco[b.id];return v!==undefined&&v!==''?num(v):Math.round(num(b.preco)*num(D.tampa.pct)/100)};
+const tampas=()=>prods().map(b=>({id:'T:'+b.id,nome:'Tampa '+b.nome,cap:0,linha:b.linha,preco:tPreco(b),tampa:b}));
+const find=id=>String(id).startsWith('T:')?tampas().find(p=>p.id===id):prods().find(p=>p.id===id);
+const pOf=x=>x.id==='OUT'?{id:'OUT',nome:String(x.nome||'').trim()||'Outro produto',cap:0,linha:x.lin==='PRFV'?'PRFV':'PE',preco:num(x.p),outro:true,cu:num(x.c)}:find(x.id);
 function custo(p){
+  if(p.outro)return{mp:p.cu,en:0,mo:0,cp:p.cu};
+  if(p.tampa){const c=custo(p.tampa),f=num(D.tampa.pct)/100;return{mp:c.mp*f,en:c.en*f,mo:c.mo*f,cp:c.cp*f}}
   if(p.linha==='PE'){const I=D.insPE;const mp=p.pe*ef('PE:pe',I.pe)+p.gas*ef('PE:gas',I.gas)+p.adesivo*ef('PE:ades',I.ades);const en=p.pe*I.en,mo=p.pe*I.mo;return{mp,en,mo,cp:mp+en+mo}}
   let mp=0;D.insF.forEach((i,k)=>mp+=(p.q[k]||0)*ef('F:'+i.n,i.p));
   const resina=(p.q[0]||0)*ef('F:'+D.insF[0].n,D.insF[0].p);mp+=resina*D.fx.outros/100+(p.maq||0);
@@ -386,7 +392,7 @@ function frete(Q,it){const lit=it.reduce((a,r)=>a+(r.x.q+bqItem(r.x))*r.p.cap,0)
   return{total:v.custo*oc,lit,rec,porValor,cap,modo:'reg',oc,auto,v}}
 function bqItem(x){return Math.max(0,num(x.b||0))}
 function calc(Q=P){
-  const it=Q.itens.map(x=>{const p=find(x.id);if(!p)return null;const c=custo(p);const pr=x.p*(1-num(Q.desc)/100);return{x,p,c,pr,rec:pr*x.q}}).filter(Boolean);
+  const it=Q.itens.map(x=>{const p=pOf(x);if(!p)return null;const c=custo(p);const pr=x.p*(1-num(Q.desc)/100);return{x,p,c,pr,rec:pr*x.q}}).filter(Boolean);
   const recT=it.reduce((a,b)=>a+b.rec,0);
   const F=frete(Q,it);
   const fin=num(Q.fin)/100,fixo=num(D.par.fixo)/100,meta=num(Q.meta)/100;
@@ -416,14 +422,14 @@ function calc(Q=P){
 const mgChip=m=>`<span class="chip ${m<0?'c-neg':m*100<num(D.par.aceit)?'c-neg':m*100<num(D.par.aprov)?'c-warn':'c-pos'}">${pct(m)}</span>`;
 
 /* ---------- Simulador ---------- */
-function fillAdd(){setTimeout(()=>{if($('bonSel'))$('bonSel').innerHTML=$('addSel').innerHTML},0);
-  $('addSel').innerHTML=`<optgroup label="Polietileno">${D.pe.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('')}</optgroup><optgroup label="Fibra de vidro (PRFV)">${D.prfv.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('')}</optgroup>`;
+function fillAdd(){setTimeout(()=>{if($('bonSel')){$('bonSel').innerHTML=$('addSel').innerHTML;$('bonSel').querySelector('[value=OUT]')?.parentElement?.remove()}},0);
+  $('addSel').innerHTML=`<optgroup label="Polietileno">${D.pe.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('')}</optgroup><optgroup label="Fibra de vidro (PRFV)">${D.prfv.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('')}</optgroup><optgroup label="Tampas (vendidas separadas)">${tampas().map(p=>`<option value="${esc(p.id)}">${esc(curto(p.nome))}</option>`).join('')}</optgroup><optgroup label="Outros"><option value="OUT">Outro produto (fora da lista)…</option></optgroup>`;
 }
 const curto=n=>n.replace('Caixa ','Cx ').replace(' Polietileno',' PE').replace(' Fibra de Vidro',' Fibra');
-function optList(sel){return prods().map(p=>`<option value="${esc(p.id)}"${p.id===sel?' selected':''}>${esc(curto(p.nome))}</option>`).join('')}
+function optList(sel){const o=p=>`<option value="${esc(p.id)}"${p.id===sel?' selected':''}>${esc(curto(p.nome))}</option>`;return prods().map(o).join('')+`<optgroup label="Tampas">${tampas().map(o).join('')}</optgroup><option value="OUT"${sel==='OUT'?' selected':''}>Outro produto…</option>`}
 function renderItens(){
   $('itens').innerHTML=P.itens.map((x,i)=>`<tr data-i="${i}">
-    <td class="pc" data-l="Produto"><select data-f="id" aria-label="Produto">${optList(x.id)}</select></td>
+    <td class="pc" data-l="Produto"><select data-f="id" aria-label="Produto">${optList(x.id)}</select>${x.id==='OUT'?`<div class="out"><input data-s="nome" value="${esc(x.nome||'')}" placeholder="Nome do produto" aria-label="Nome do produto"><label>Custo unit. R$ <input data-f="c" inputmode="decimal" value="${n2(num(x.c))}" aria-label="Custo unitário"></label><select data-s="lin" aria-label="Linha (impostos e comissão)"><option value="PE"${x.lin!=='PRFV'?' selected':''}>Imp./comissão PE</option><option value="PRFV"${x.lin==='PRFV'?' selected':''}>Imp./comissão Fibra</option></select></div>`:''}</td>
     <td data-l="Qtd"><input class="q" data-f="q" inputmode="numeric" value="${x.q}" aria-label="Quantidade"><div class="bn" title="Caixas deste produto enviadas sem cobrar">+<input class="qb" data-f="b" inputmode="numeric" value="${bqItem(x)}" aria-label="Caixas bonificadas"><span>bonif.</span></div></td>
     <td data-l="Preço unit. (R$)"><input class="pr" data-f="p" inputmode="decimal" value="${n2(x.p)}" aria-label="Preço unitário"><div class="tb" data-c="tab"></div></td>
     <td class="num" data-l="Custo unit." data-c="cp"></td><td class="num" data-l="Preço mín. / meta" data-c="min"></td><td class="num" data-l="Desc. máx." data-c="dmax"></td>
@@ -439,7 +445,7 @@ function paint(){
   $('freteRsBox').style.display=P.freteModo==='rs'?'':'none';$('fretePctBox').style.display=P.freteModo==='pct'?'':'none';
   $('regBox').style.display=$('ocupBox').style.display=P.freteModo==='reg'?'':'none';
   document.querySelectorAll('#itens tr').forEach((tr,i)=>{const r=it[i];if(!r)return;const s=(k,h)=>tr.querySelector(`[data-c=${k}]`).innerHTML=h;
-    s('cp',r.b>0?`${brl(r.cpEf)}<div class="sub">c/ ${r.b} bonif. · sem: ${brl(r.c.cp)}</div>`:brl(r.c.cp));s('min',`<span style="color:${r.pr<r.min?'var(--neg)':'inherit'}">${brl(r.min)}</span><div class="sub">meta ${brl(r.alvo)}</div>`);s('dmax',r.dmax>0?`<b style="color:var(--pos)">${pct(r.dmax)}</b><div class="sub">até ${brl(r.piso)}</div>`:`<b style="color:var(--neg)">0%</b><div class="sub">subir p/ ${brl(r.piso)}</div>`);{const tb=num(r.p.preco),d=tb>0?(tb-r.pr)/tb:0,dg=num(P.desc)>0?' c/ desc. geral':'';s('tab',tb<=0?'':d>0.0005?`<span class="tb-dn" title="Tabela ${brl(tb)} · preço efetivo ${brl(r.pr)}${dg}">▼ ${pct(d)} abaixo da tabela</span><span class="tb-v">tabela ${brl(tb)}${dg}</span>`:d<-0.0005?`<span class="tb-up">▲ ${pct(-d)} acima da tabela</span>`:`<span class="tb-ok">= preço de tabela</span>`)}s('mg',mgChip(r.mg));s('res',`<b style="color:${r.res<0?'var(--neg)':'var(--pos)'}">${brl(r.res)}</b>`)});
+    s('cp',r.b>0?`${brl(r.cpEf)}<div class="sub">c/ ${r.b} bonif. · sem: ${brl(r.c.cp)}</div>`:brl(r.c.cp));s('min',`<span style="color:${r.pr<r.min?'var(--neg)':'inherit'}">${brl(r.min)}</span><div class="sub">meta ${brl(r.alvo)}</div>`);s('dmax',r.dmax>0?`<b style="color:var(--pos)">${pct(r.dmax)}</b><div class="sub">até ${brl(r.piso)}</div>`:`<b style="color:var(--neg)">0%</b><div class="sub">subir p/ ${brl(r.piso)}</div>`);{const tb=r.p.outro?0:num(r.p.preco),d=tb>0?(tb-r.pr)/tb:0,dg=num(P.desc)>0?' c/ desc. geral':'';s('tab',tb<=0?'':d>0.0005?`<span class="tb-dn" title="Tabela ${brl(tb)} · preço efetivo ${brl(r.pr)}${dg}">▼ ${pct(d)} abaixo da tabela</span><span class="tb-v">tabela ${brl(tb)}${dg}</span>`:d<-0.0005?`<span class="tb-up">▲ ${pct(-d)} acima da tabela</span>`:`<span class="tb-ok">= preço de tabela</span>`)}s('mg',mgChip(r.mg));s('res',`<b style="color:${r.res<0?'var(--neg)':'var(--pos)'}">${brl(r.res)}</b>`)});
   {const F=T.F;const reg=F.modo==='reg';$('truck').style.display=reg?'':'none';$('cargaBox').style.display=reg&&D.cam.base!=='litros'?'':'none';
    $('cargaInp').placeholder=brl(num(D.cam.valorCarga))+' (padrão)';
    if(reg){$('ocupInp').placeholder='auto: '+pct(F.auto);const oc=F.oc,cheias=Math.floor(oc),resto=oc-cheias,cor=oc>1?'var(--warn)':'var(--navy)';
@@ -474,10 +480,10 @@ function paint(){
 function fillReg(){$('regSel').innerHTML='<option value="">Selecione a região de entrega…</option>'+D.reg.map((r,i)=>`<option value="${i}">${esc(r.n)}</option>`).join('')}
 function fillP(){fillReg();document.querySelectorAll('[data-p]').forEach(el=>{const v=P[el.dataset.p];el.value=typeof v==='number'&&el.tagName==='INPUT'?n2(v,['freteRs','fretePct'].includes(el.dataset.p)?2:1):v??'';if(el.tagName==='SELECT')el.value=String(v??'')})}
 document.querySelectorAll('[data-p]').forEach(el=>el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{const k=el.dataset.p;P[k]=k==='regiao'&&el.value===''?'':['cliente','cidade','vendedor','pagto','telCli','emailCli','telVend','prazo','obs','freteModo','ocup','valorCarga'].includes(k)?el.value:num(el.value);save();paint()}));
-$('itens').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f||f==='id')return;const i=+e.target.closest('tr').dataset.i;P.itens[i][f]=num(e.target.value);save();paint()});
-$('itens').addEventListener('change',e=>{const f=e.target.dataset.f;const i=+e.target.closest('tr')?.dataset.i;if(f==='id'){P.itens[i].id=e.target.value;P.itens[i].p=find(e.target.value).preco;save();renderItens();paint()}else if(f==='p'){e.target.value=n2(P.itens[i].p)}});
+$('itens').addEventListener('input',e=>{const sf=e.target.dataset.s;if(sf){const i=+e.target.closest('tr').dataset.i;P.itens[i][sf]=e.target.value;save();paint();return}const f=e.target.dataset.f;if(!f||f==='id')return;const i=+e.target.closest('tr').dataset.i;P.itens[i][f]=num(e.target.value);save();paint()});
+$('itens').addEventListener('change',e=>{const f=e.target.dataset.f;const i=+e.target.closest('tr')?.dataset.i;if(f==='id'){const v=e.target.value;P.itens[i].id=v;if(v==='OUT'){Object.assign(P.itens[i],{nome:'',c:0,lin:'PE',p:0})}else P.itens[i].p=find(v).preco;save();renderItens();paint()}else if(f==='p'||f==='c'){e.target.value=n2(num(P.itens[i][f]))}});
 $('itens').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!==undefined){P.itens.splice(+d,1);save();renderItens();paint()}});
-$('addBtn').onclick=()=>{const p=find($('addSel').value);P.itens.push({id:p.id,q:1,p:p.preco});save();renderItens();paint()};
+$('addBtn').onclick=()=>{const v=$('addSel').value;if(v==='OUT')P.itens.push({id:'OUT',q:1,p:0,nome:'',c:0,lin:'PE'});else{const p=find(v);P.itens.push({id:p.id,q:1,p:p.preco})}save();renderItens();paint();if(v==='OUT')setTimeout(()=>document.querySelector('#itens tr:last-child [data-s=nome]')?.focus(),0)};
 $('metaBtn').onclick=()=>{const {it}=calc();it.forEach(r=>r.x.p=Math.ceil(r.alvo/(1-num(P.desc)/100)*100)/100);save();renderItens();paint()};
 $('tabBtn').onclick=()=>{P.itens.forEach(x=>{const p=find(x.id);if(p)x.p=p.preco});save();renderItens();paint()};
 $('limpaItBtn').onclick=()=>{const b=$('limpaItBtn');if(!P.itens.length&&!P.bon.length)return;
@@ -638,6 +644,7 @@ function renderDados(){
   $('tRev').innerHTML=`<tr><th>Ficha</th><th class="num">Revisão</th></tr><tr><td class="n">Polietileno</td><td><input data-dt="rev.PE" value="${esc(D.rev.PE)}" style="max-width:220px;text-align:left"></td></tr><tr><td class="n">Fibra (PRFV)</td><td><input data-dt="rev.PRFV" value="${esc(D.rev.PRFV)}" style="max-width:220px;text-align:left"></td></tr><tr><td class="n">Última alteração nesta aba</td><td class="num" id="edLbl">${esc(D.editado||'—')}</td></tr>`;
   $('tReg').innerHTML=`<tr><th>Região</th><th class="num">Km (ida)</th><th class="num">Pedágios ida+volta (R$)</th><th class="num">Custo da viagem</th></tr>`+D.reg.map((r,i)=>`<tr><td class="n">${esc(r.n)}</td><td>${inp('reg.'+i+'.km',r.km,0)}</td><td>${inp('reg.'+i+'.ped',r.ped)}</td><td class="num" data-vg="${i}"></td></tr>`).join('');
   $('tPE').innerHTML=`<tr><th>Produto</th><th class="num">PE (kg)</th><th class="num">Gás (kg)</th><th class="num">Adesivo (un)</th><th class="num">Preço tabela (R$)</th><th class="num">Custo produção</th><th class="num">Preço mín. (sem frete)</th></tr>`+D.pe.map((p,i)=>`<tr><td class="n">${esc(p.nome)}</td><td>${inp('pe.'+i+'.pe',p.pe)}</td><td>${inp('pe.'+i+'.gas',p.gas,3)}</td><td>${inp('pe.'+i+'.adesivo',p.adesivo,0)}</td><td>${inp('pe.'+i+'.preco',p.preco)}</td><td class="num" data-cp="${esc(p.id)}"></td><td class="num" data-mn="${esc(p.id)}"></td></tr>`).join('');
+  $('tTp').innerHTML=`<tr><th>Tampa</th><th class="num">Preço tabela (R$)</th><th class="num">Custo tampa</th><th class="num">Preço mín. (sem frete)</th></tr>`+prods().map(b=>`<tr><td class="n">${esc('Tampa '+curto(b.nome))}</td><td><input data-tp="${esc(b.id)}" inputmode="decimal" value="${D.tampa.preco[b.id]!==undefined&&D.tampa.preco[b.id]!==''?n2(num(D.tampa.preco[b.id])):''}" placeholder="${n2(tPreco({...b,id:'__'}))}"></td><td class="num" data-cp="T:${esc(b.id)}"></td><td class="num" data-mn="T:${esc(b.id)}"></td></tr>`).join('');{const e=document.querySelector('[data-d="tampa.pct"]');if(e)e.value=n2(num(D.tampa.pct),0)}
   $('tF').innerHTML=`<tr><th>Produto</th><th class="num">Peso (kg)</th><th class="num">Manut. máquinas (R$)</th><th class="num">Preço tabela (R$)</th><th class="num">Matéria-prima</th><th class="num">Custo produção</th><th class="num">Preço mín. (sem frete)</th></tr>`+D.prfv.map((p,i)=>`<tr><td class="n">${esc(p.nome)}</td><td>${inp('prfv.'+i+'.peso',p.peso)}</td><td>${inp('prfv.'+i+'.maq',p.maq)}</td><td>${inp('prfv.'+i+'.preco',p.preco)}</td><td class="num" data-mp="${esc(p.id)}"></td><td class="num" data-cp="${esc(p.id)}"></td><td class="num" data-mn="${esc(p.id)}"></td></tr>`).join('');
   setTimeout(()=>{renderComp();pubInfo()},0);
   $('recs').innerHTML=`<p class="sub" style="margin:12px 0 0">Receita de cada caixa (quantidade de insumo por unidade):</p>`+D.prfv.map((p,i)=>`<details><summary>${esc(p.nome)}</summary><div class="rec">${D.insF.map((x,k)=>`<label><span>${esc(x.n)}</span><input data-d="prfv.${i}.q.${k}" inputmode="decimal" value="${n2(p.q[k],p.q[k]<1?3:2)}"></label>`).join('')}</div></details>`).join('');
@@ -658,10 +665,10 @@ $('cImpBtn').onclick=()=>$('cImpFile').click();
 $('cImpFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!o.itens)throw 0;COMPRAS=o;ls.set('mc_sim_compras_v1',o);renderComp();paintDados();paint();$('cMsg').textContent='Preços de compras importados ('+o.gerado_em+').'}catch(x){$('cMsg').textContent='Arquivo inválido.'}e.target.value=''};
 function paintDados(){
   D.reg.forEach((r,i)=>{const v=viagem(i);const e=document.querySelector(`[data-vg="${i}"]`);if(e)e.innerHTML=`${brl(v.custo)}<div class="sub">${v.dias} dia(s) · ${D.cam.base==='litros'?brl(v.custo/Math.max(1,num(D.cam.cap))*1000)+'/mil L':pct(v.custo/Math.max(1,num(D.cam.valorCarga)))+' da carga cheia'}</div>`});
-  prods().forEach(p=>{const c=custo(p);const v=impPct(p.linha)+num(D.comDef[p.linha])/100+num(D.par.fixo)/100;
+  [...prods(),...tampas()].forEach(p=>{const c=custo(p);const v=impPct(p.linha)+num(D.comDef[p.linha])/100+num(D.par.fixo)/100;
     document.querySelectorAll(`[data-cp="${p.id}"]`).forEach(e=>e.textContent=brl(c.cp));document.querySelectorAll(`[data-mp="${p.id}"]`).forEach(e=>e.textContent=brl(c.mp));document.querySelectorAll(`[data-mn="${p.id}"]`).forEach(e=>e.textContent=brl(c.cp/(1-v)))});
 }
-$('v-dados').addEventListener('input',e=>{const pth=e.target.dataset.d;if(!pth)return;const ks=pth.split('.');let o=D;ks.slice(0,-1).forEach(k=>o=o[k]);o[ks.at(-1)]=num(e.target.value);marcaEd();save();paintDados();paint()});
+$('v-dados').addEventListener('input',e=>{const tp=e.target.dataset.tp;if(tp){const v=e.target.value.trim();if(v==='')delete D.tampa.preco[tp];else D.tampa.preco[tp]=num(v);marcaEd();save();paintDados();paint();return}const pth=e.target.dataset.d;if(!pth)return;const ks=pth.split('.');let o=D;ks.slice(0,-1).forEach(k=>o=o[k]);o[ks.at(-1)]=num(e.target.value);marcaEd();save();paintDados();paint()});
 $('v-dados').addEventListener('change',e=>{const pth=e.target.dataset.dt;if(!pth)return;const ks=pth.split('.');if(ks.length===1)D[ks[0]]=e.target.value.trim();else D[ks[0]][ks[1]]=e.target.value;marcaEd();save()});
 function marcaEd(){D.editado=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});const l=$('edLbl');if(l)l.textContent=D.editado;if($('pubInfo'))pubInfo()}
 $('rstBtn').onclick=()=>{const b=$('rstBtn');if(b.dataset.c){D=base();save();renderDados();fillAdd();fillP();paint();b.textContent='Restaurar fichas técnicas';delete b.dataset.c;$('dMsg').textContent='Dados restaurados.'}else{b.dataset.c=1;b.textContent='Clique de novo para confirmar';setTimeout(()=>{if(b.dataset.c){delete b.dataset.c;b.textContent='Restaurar fichas técnicas'}},4000)}};
