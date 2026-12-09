@@ -337,10 +337,11 @@ const num0=(v,d)=>{const x=parseFloat(v);return isFinite(x)?x:d};
 let D=(()=>{const loc=ls.get('mc_sim_dados_v1');
   if(PUBLICADO&&PUBLICADO.dados&&(!loc||+PUBLICADO.versao>+(loc._base||0))){const d={...base(),...JSON.parse(JSON.stringify(PUBLICADO.dados))};d._base=PUBLICADO.versao;d._pubEm=PUBLICADO.publicado_em||'';d._edPub=d.editado;d._novo=1;return d}
   return loc||base()})();
-const newP=()=>({id:'PED-'+new Date().toLocaleDateString('pt-BR').split('/').reverse().join('')+'-'+String(Math.floor(Math.random()*900+100)),cliente:'',cidade:'',vendedor:'',pagto:'',telCli:'',telVend:'',prazo:'',validade:7,obs:'',comPE:D.comDef.PE,comF:D.comDef.PRFV,freteModo:'reg',regiao:0,ocup:'',valorCarga:'',fretePct:5,freteRs:0,fin:0,desc:0,meta:15,itens:[],ex:false});
-let P=ls.get('mc_sim_pedido_v1');
-if(!P){P=newP();P.ex=true;P.cliente='Cliente exemplo';P.cidade='Salvador - BA';P.regiao=1;P.itens=[{id:'Cx1000Pe',q:40,p:288},{id:'Cx500Pe',q:20,p:185},{id:'Cx2000F',q:10,p:867.18},{id:'Cx5000F',q:4,p:1977.68},{id:'Cx1000F',q:15,p:336.91}]}
+const newP=()=>({id:'PED-'+new Date().toLocaleDateString('pt-BR').split('/').reverse().join('')+'-'+String(Math.floor(Math.random()*900+100)),cliente:'',cidade:'',vendedor:'',pagto:'',telCli:'',telVend:'',prazo:'',validade:7,obs:'',comPE:D.comDef.PE,comF:D.comDef.PRFV,freteModo:'reg',regiao:'',ocup:'',valorCarga:'',fretePct:5,freteRs:0,fin:0,desc:0,meta:15,itens:[],ex:false});
+let P=null;
 if(typeof D.comDef!=='object')D.comDef={PE:num0(D.comDef,3),PRFV:5};
+/* ao abrir o app a simulação começa sempre vazia (pedidos ficam só em Pedidos salvos); valores padrão continuam */
+P=newP();
 {const b=base();['cam','reg','rev'].forEach(k=>{if(!D[k])D[k]=b[k]});if(D.editado===undefined)D.editado='';if(D.par.bonN===undefined){D.par.bonN=12;D.par.bonM=1}if(D.cam.valorCarga===undefined){D.cam.valorCarga=130000;D.cam.base='valor'}delete D.freteDef}
 if(P.freteModo==='pct'||!P.freteModo){P.freteModo='reg';if(P.regiao===undefined)P.regiao=0}
 if(P.regiao===undefined)P.regiao=0;if(P.ocup===undefined)P.ocup='';if(P.valorCarga===undefined)P.valorCarga='';if(P.fretePct===undefined)P.fretePct=5;['telCli','telVend','prazo','obs'].forEach(k=>{if(P[k]===undefined)P[k]=''});if(P.validade===undefined)P.validade=7;if(!Array.isArray(P.bon))P.bon=[];if(P.bonAuto){P.itens.forEach(x=>{if(x.b===undefined)x.b=0});delete P.bonAuto}
@@ -372,11 +373,13 @@ function viagem(i){const C=D.cam,R=D.reg[i];if(!R)return{custo:0,dias:0,km:0};co
   const dias=Math.max(1,Math.ceil(km/Math.max(1,num(C.kmdia))));
   const custo=km*(num(C.diesel)/Math.max(0.1,num(C.kml))+num(C.manut)+num(C.deprec))+dias*num(C.diaria)+num(R.ped);return{custo,dias,km}}
 const cargaPadrao=()=>D.cam.base==='litros'?num(D.cam.cap):num(D.cam.valorCarga);
+const regNome=q=>q===''||q===undefined||q===null?'':(D.reg[+q]?.n||'');
 function frete(Q,it){const lit=it.reduce((a,r)=>a+(r.x.q+bqItem(r.x))*r.p.cap,0),rec=it.reduce((a,r)=>a+r.rec,0);const porValor=D.cam.base!=='litros';
   if(Q.freteModo==='rs')return{total:num(Q.freteRs),lit,rec,porValor:false,modo:'rs'};
   if(Q.freteModo==='pct')return{total:rec*num(Q.fretePct)/100,lit,rec,porValor:true,modo:'pct',pct:num(Q.fretePct)};
   if(Q.freteModo!=='reg')return{total:0,lit,rec,porValor:false,modo:'fob'};
-  const v=viagem(+Q.regiao||0);const cap=String(Q.valorCarga??'').trim()===''||!porValor?cargaPadrao():num(Q.valorCarga);
+  if(Q.regiao===''||Q.regiao===undefined)return{total:0,lit,rec,porValor,cap:cargaPadrao(),modo:'reg',oc:0,auto:0,semReg:true,v:{custo:0,dias:0,km:0}};
+  const v=viagem(+Q.regiao);const cap=String(Q.valorCarga??'').trim()===''||!porValor?cargaPadrao():num(Q.valorCarga);
   const auto=(porValor?rec:lit)/Math.max(1,cap);
   const oc=String(Q.ocup??'').trim()===''?auto:num(Q.ocup)/100;
   return{total:v.custo*oc,lit,rec,porValor,cap,modo:'reg',oc,auto,v}}
@@ -439,7 +442,7 @@ function paint(){
    if(reg){$('ocupInp').placeholder='auto: '+pct(F.auto);const oc=F.oc,cheias=Math.floor(oc),resto=oc-cheias,cor=oc>1?'var(--warn)':'var(--navy)';
      $('truckTx').textContent=oc>1?`${n2(oc,2)} cargas (${cheias} cheia${cheias>1?'s':''} + ${pct(resto)})`:pct(oc)+(String(P.ocup??'').trim()!==''?' (informado)':'');
      $('truckBar').innerHTML=`<div style="width:${Math.min(100,(oc>1?resto||1:oc)*100)}%;background:${cor};transition:width .25s"></div>`}
-  $('freteInfo').innerHTML=F.modo==='reg'?`Viagem ${esc(D.reg[+P.regiao]?.n||'')}: <b>${n2(F.v.km,0)} km</b> ida e volta, ${F.v.dias} dia(s), custo da viagem <b>${brl(F.v.custo)}</b> · carga ${F.porValor?brl(F.rec)+' de '+brl(F.cap)+' por carga':n2(F.lit/1000,1)+' mil L de '+n2(F.cap/1000,0)+' mil L'} = ${F.auto>1?n2(F.auto,2)+' cargas':pct(F.auto)+' do caminhão'}${String(P.ocup??'').trim()!==''?` (usando ${pct(F.oc)} informado)`:''} · <b>frete do pedido ${brl(F.total)}</b>${T.qtd?` (${brl(F.total/T.qtd)}/caixa, ${pct(T.rec?F.total/T.rec:0)} do faturamento)`:''}`:F.modo==='rs'?`Frete fixo de ${brl(F.total)} rateado pelos litros de cada item.`:F.modo==='pct'?`Frete de ${n2(F.pct,2)}% sobre o faturamento: <b>${brl(F.total)}</b>${T.qtd?` (${brl(F.total/T.qtd)}/caixa)`:''}. Já entra no preço mínimo e no desconto máximo de cada item.`:'Sem frete: cliente retira (FOB).'}
+  $('freteInfo').innerHTML=F.semReg?'<b style="color:var(--warn)">Escolha a região de entrega</b> para calcular o frete (por enquanto o frete está zerado).':F.modo==='reg'?`Viagem ${esc(regNome(P.regiao))}: <b>${n2(F.v.km,0)} km</b> ida e volta, ${F.v.dias} dia(s), custo da viagem <b>${brl(F.v.custo)}</b> · carga ${F.porValor?brl(F.rec)+' de '+brl(F.cap)+' por carga':n2(F.lit/1000,1)+' mil L de '+n2(F.cap/1000,0)+' mil L'} = ${F.auto>1?n2(F.auto,2)+' cargas':pct(F.auto)+' do caminhão'}${String(P.ocup??'').trim()!==''?` (usando ${pct(F.oc)} informado)`:''} · <b>frete do pedido ${brl(F.total)}</b>${T.qtd?` (${brl(F.total/T.qtd)}/caixa, ${pct(T.rec?F.total/T.rec:0)} do faturamento)`:''}`:F.modo==='rs'?`Frete fixo de ${brl(F.total)} rateado pelos litros de cada item.`:F.modo==='pct'?`Frete de ${n2(F.pct,2)}% sobre o faturamento: <b>${brl(F.total)}</b>${T.qtd?` (${brl(F.total/T.qtd)}/caixa)`:''}. Já entra no preço mínimo e no desconto máximo de cada item.`:'Sem frete: cliente retira (FOB).'}
   $('acLbl').textContent=n2(num(D.par.aceit),1)+'%';
   paintMix(it,T);paintCen(T);paintBon(T);
   const b=$('stBadge');
@@ -465,9 +468,9 @@ function paint(){
   if(!tips.length)tips.push('Pedido dentro da margem alvo. Pode negociar até o preço p/ meta de cada item.');
   $('tips').innerHTML=tips.map(t=>`<li>${t}</li>`).join('');
 }
-function fillReg(){$('regSel').innerHTML=D.reg.map((r,i)=>`<option value="${i}">${esc(r.n)}</option>`).join('')}
+function fillReg(){$('regSel').innerHTML='<option value="">Selecione a região de entrega…</option>'+D.reg.map((r,i)=>`<option value="${i}">${esc(r.n)}</option>`).join('')}
 function fillP(){fillReg();document.querySelectorAll('[data-p]').forEach(el=>{const v=P[el.dataset.p];el.value=typeof v==='number'&&el.tagName==='INPUT'?n2(v,['freteRs','fretePct'].includes(el.dataset.p)?2:1):v??'';if(el.tagName==='SELECT')el.value=String(v??'')})}
-document.querySelectorAll('[data-p]').forEach(el=>el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{const k=el.dataset.p;P[k]=['cliente','cidade','vendedor','pagto','telCli','telVend','prazo','obs','freteModo','ocup','valorCarga'].includes(k)?el.value:num(el.value);save();paint()}));
+document.querySelectorAll('[data-p]').forEach(el=>el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{const k=el.dataset.p;P[k]=k==='regiao'&&el.value===''?'':['cliente','cidade','vendedor','pagto','telCli','telVend','prazo','obs','freteModo','ocup','valorCarga'].includes(k)?el.value:num(el.value);save();paint()}));
 $('itens').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f||f==='id')return;const i=+e.target.closest('tr').dataset.i;P.itens[i][f]=num(e.target.value);save();paint()});
 $('itens').addEventListener('change',e=>{const f=e.target.dataset.f;const i=+e.target.closest('tr')?.dataset.i;if(f==='id'){P.itens[i].id=e.target.value;P.itens[i].p=find(e.target.value).preco;save();renderItens();paint()}else if(f==='p'){e.target.value=n2(P.itens[i].p)}});
 $('itens').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!==undefined){P.itens.splice(+d,1);save();renderItens();paint()}});
@@ -525,7 +528,7 @@ $('swaps').addEventListener('click',e=>{const k=e.target.dataset.swap;if(k===und
 /* ---------- Cenários ---------- */
 const snapKeys=['bon','comPE','comF','freteModo','fretePct','regiao','ocup','valorCarga','freteRs','fin','desc','meta'];
 function cenCols(){P.cen=P.cen||[];return[...P.cen.map(c=>{const R=calc({...P,bon:[],...c.snap});return{nome:c.nome,T:R.T,it:R.it,snap:c.snap}}),(()=>{const R=calc();return{nome:'Pedido atual',T:R.T,it:R.it,at:true,snap:P}})()]}
-const freteTxt=(s,T)=>T.F.modo==='reg'?`Região · ${(D.reg[+s.regiao]?.n||'').split(' (')[0]}`:T.F.modo==='pct'?`${n2(num(s.fretePct),1)}% do faturamento`:T.F.modo==='rs'?`Fixo ${brl(num(s.freteRs))}`:'FOB';
+const freteTxt=(s,T)=>T.F.modo==='reg'?(s.regiao===''?'Região não informada':`Região · ${regNome(s.regiao).split(' (')[0]}`):T.F.modo==='pct'?`${n2(num(s.fretePct),1)}% do faturamento`:T.F.modo==='rs'?`Fixo ${brl(num(s.freteRs))}`:'FOB';
 function paintCen(Tat){
   P.cen=P.cen||[];$('cenActs').hidden=!P.cen.length;
   const cols=cenCols();const best=Math.max(...cols.map(c=>c.T.res));
@@ -594,9 +597,9 @@ let PEDS=ls.get('mc_sim_pedidos_v1')||[];
 const savePeds=()=>ls.set('mc_sim_pedidos_v1',PEDS);
 const stTxt=st=>st?st.t.replace('PEDIDO ',''):'—';
 $('pedSave').onclick=()=>{const {T}=calc();if(!T.qtd){$('pdfMsg').textContent='Adicione itens antes de salvar.';return}
-  const snap=JSON.parse(JSON.stringify(P));delete snap.cen;
+  const snap=JSON.parse(JSON.stringify(P));
   const reg={id:P.id,data:new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}),ts:Date.now(),cliente:P.cliente,cidade:P.cidade,vendedor:P.vendedor,
-    regiao:T.F.modo==='reg'?(D.reg[+P.regiao]?.n||''):T.F.modo==='rs'?'Frete fixo':T.F.modo==='pct'?`Frete ${n2(T.F.pct,1)}%`:'FOB',rec:T.rec,res:T.res,mg:T.mg,qtd:T.qtd,bon:T.bon,bonQtd:T.bonQtd,st:stTxt(T.st),c:T.st.c,base:`PE ${D.rev.PE} · PRFV ${D.rev.PRFV}${D.editado?' · editado '+D.editado:''}${Object.keys(COMPRAS.itens||{}).some(usaC)?' · compras '+COMPRAS.gerado_em:''}`,snap};
+    regiao:T.F.modo==='reg'?(regNome(P.regiao)||'Região não informada'):T.F.modo==='rs'?'Frete fixo':T.F.modo==='pct'?`Frete ${n2(T.F.pct,1)}%`:'FOB',rec:T.rec,res:T.res,mg:T.mg,qtd:T.qtd,bon:T.bon,bonQtd:T.bonQtd,st:stTxt(T.st),c:T.st.c,base:`PE ${D.rev.PE} · PRFV ${D.rev.PRFV}${D.editado?' · editado '+D.editado:''}${Object.keys(COMPRAS.itens||{}).some(usaC)?' · compras '+COMPRAS.gerado_em:''}`,snap};
   const k=PEDS.findIndex(x=>x.id===P.id);if(k>=0)PEDS[k]=reg;else PEDS.unshift(reg);savePeds();P.ex=false;save();
   $('pdfMsg').textContent=k>=0?'Pedido atualizado em Pedidos salvos.':'Pedido salvo em Pedidos salvos.';paint()};
 function pedFiltrados(){const q=$('pedBusca').value.trim().toLowerCase(),st=$('pedSt').value;
@@ -609,7 +612,7 @@ function renderPed(){const L=pedFiltrados();const rec=L.reduce((a,x)=>a+x.rec,0)
   if(!PEDS.length)$('pedMsg').textContent='Nenhum pedido salvo ainda. No simulador, clique em "Salvar pedido".'}
 $('pedBusca').oninput=renderPed;$('pedSt').onchange=renderPed;
 $('pedTab').addEventListener('click',e=>{const o=e.target.dataset.po,x=e.target.dataset.px;
-  if(o){const r=PEDS.find(p=>p.id===o);P={...JSON.parse(JSON.stringify(r.snap)),cen:P.cen||[]};if(!Array.isArray(P.bon))P.bon=[];P.ex=false;save();fillP();renderItens();renderBon();aba('sim');paint()}
+  if(o){const r=PEDS.find(p=>p.id===o);P={...JSON.parse(JSON.stringify(r.snap))};if(!Array.isArray(P.cen))P.cen=[];if(!Array.isArray(P.bon))P.bon=[];P.ex=false;save();fillP();renderItens();renderBon();aba('sim');paint()}
   if(x){const b=e.target;if(b.dataset.ok){PEDS=PEDS.filter(p=>p.id!==x);savePeds();renderPed()}else{b.dataset.ok=1;b.textContent='Excluir?';b.style.color='var(--neg)';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='×';b.style.color=''}},3000)}}});
 $('pedCsv').onclick=async()=>{const L=pedFiltrados();const c=v=>`"${String(v??'').replace(/"/g,'""')}"`;const f=v=>n2(v,2);
   const rows=[['Salvo em','Pedido','Cliente','Cidade','Vendedor','Região','Caixas','Faturamento','Resultado','Margem %','Status','Caixas bonificadas','Custo bonificação','Base de custos'],...L.map(x=>[x.data,x.id,x.cliente,x.cidade,x.vendedor,x.regiao,x.qtd,f(x.rec),f(x.res),n2(x.mg*100,1),x.st,x.bonQtd||0,f(x.bon||0),x.base])];
@@ -800,7 +803,7 @@ $('pdfBtn').onclick=async()=>{
   doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('RELATÓRIO DE RESULTADO DO PEDIDO',W-12,14,{align:'right'});
   doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(`${P.id}  ·  ${new Date().toLocaleString('pt-BR')}`,W-12,21,{align:'right'});
   doc.setTextColor(30,30,50);doc.setFontSize(10);
-  const info=[['Cliente',P.cliente||'—'],['Cidade / UF',P.cidade||'—'],['Vendedor',P.vendedor||'—'],['Pagamento',P.pagto||'—'],['Comissão',`PE ${n2(num(P.comPE),1)}% · Fibra ${n2(num(P.comF),1)}%`],['Frete',T.F.modo==='rs'?brl(T.F.total)+' (fixo)':T.F.modo==='pct'?`${brl(T.F.total)} (${n2(T.F.pct,2)}% do faturamento)`:T.F.modo==='fob'?'Sem frete (FOB)':`${brl(T.F.total)} (${pct(T.F.oc)} do caminhão)`],['Região',T.F.modo==='reg'?(D.reg[+P.regiao]?.n||'').split(' (')[0]:'—'],['Desconto geral',n2(num(P.desc),1)+'%'],['Custo financeiro',n2(num(P.fin),1)+'%']];
+  const info=[['Cliente',P.cliente||'—'],['Cidade / UF',P.cidade||'—'],['Vendedor',P.vendedor||'—'],['Pagamento',P.pagto||'—'],['Comissão',`PE ${n2(num(P.comPE),1)}% · Fibra ${n2(num(P.comF),1)}%`],['Frete',T.F.modo==='rs'?brl(T.F.total)+' (fixo)':T.F.modo==='pct'?`${brl(T.F.total)} (${n2(T.F.pct,2)}% do faturamento)`:T.F.modo==='fob'?'Sem frete (FOB)':`${brl(T.F.total)} (${pct(T.F.oc)} do caminhão)`],['Região',T.F.modo==='reg'?(regNome(P.regiao)||'não informada').split(' (')[0]:'—'],['Desconto geral',n2(num(P.desc),1)+'%'],['Custo financeiro',n2(num(P.fin),1)+'%']];
   info.forEach((r,i)=>{const x=12+(i%2)*96,y=40+Math.floor(i/2)*6;doc.setFont('helvetica','bold');doc.text(r[0]+':',x,y);doc.setFont('helvetica','normal');doc.text(String(r[1]).slice(0,40),x+30,y)});
   const c=T.res<0?[198,40,40]:T.st.c==='warn'?[178,106,0]:[14,122,69];
   doc.setFillColor(...c);doc.roundedRect(12,72,W-24,22,3,3,'F');doc.setTextColor(255,255,255);
