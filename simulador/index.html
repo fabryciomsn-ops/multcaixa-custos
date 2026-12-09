@@ -90,7 +90,7 @@ td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
 .compo div{height:100%}
 .leg{display:grid;grid-template-columns:auto 1fr auto auto;gap:4px 10px;font-size:13.5px;align-items:center}
 .leg i{width:11px;height:11px;border-radius:3px;display:inline-block}
-.bn{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:12px;color:var(--mut)}.items .qb{width:46px;min-height:30px;padding:3px 6px;font-size:13px;text-align:right}.items .qb[readonly]{background:color-mix(in srgb,#d6ae34 14%,var(--inp));border-color:#d6ae34}
+.tb{margin-top:3px;font-size:11.5px;line-height:1.25}.tb span{display:block}.tb-dn{color:#b26a00;font-weight:700}.tb-up{color:var(--pos);font-weight:600}.tb-ok{color:var(--mut)}.tb-v{color:var(--mut)}.bn{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:12px;color:var(--mut)}.items .qb{width:46px;min-height:30px;padding:3px 6px;font-size:13px;text-align:right}.items .qb[readonly]{background:color-mix(in srgb,#d6ae34 14%,var(--inp));border-color:#d6ae34}
 .mix{display:grid;gap:6px;margin-top:6px}
 .mix .r{display:grid;grid-template-columns:minmax(0,8.5em) minmax(24px,1fr) auto;gap:8px;align-items:center;font-size:13px}.mix .r>span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
 .mix .b{height:14px;position:relative;background:var(--line);border-radius:4px}
@@ -425,7 +425,7 @@ function renderItens(){
   $('itens').innerHTML=P.itens.map((x,i)=>`<tr data-i="${i}">
     <td class="pc" data-l="Produto"><select data-f="id" aria-label="Produto">${optList(x.id)}</select></td>
     <td data-l="Qtd"><input class="q" data-f="q" inputmode="numeric" value="${x.q}" aria-label="Quantidade"><div class="bn" title="Caixas deste produto enviadas sem cobrar">+<input class="qb" data-f="b" inputmode="numeric" value="${bqItem(x)}" aria-label="Caixas bonificadas"><span>bonif.</span></div></td>
-    <td data-l="Preço unit. (R$)"><input class="pr" data-f="p" inputmode="decimal" value="${n2(x.p)}" aria-label="Preço unitário"></td>
+    <td data-l="Preço unit. (R$)"><input class="pr" data-f="p" inputmode="decimal" value="${n2(x.p)}" aria-label="Preço unitário"><div class="tb" data-c="tab"></div></td>
     <td class="num" data-l="Custo unit." data-c="cp"></td><td class="num" data-l="Preço mín. / meta" data-c="min"></td><td class="num" data-l="Desc. máx." data-c="dmax"></td>
     <td class="num" data-l="Margem" data-c="mg"></td><td class="num res" data-l="Resultado" data-c="res"></td>
     <td><button class="x" data-del="${i}" aria-label="Remover item">×</button></td></tr>`).join('');
@@ -439,7 +439,7 @@ function paint(){
   $('freteRsBox').style.display=P.freteModo==='rs'?'':'none';$('fretePctBox').style.display=P.freteModo==='pct'?'':'none';
   $('regBox').style.display=$('ocupBox').style.display=P.freteModo==='reg'?'':'none';
   document.querySelectorAll('#itens tr').forEach((tr,i)=>{const r=it[i];if(!r)return;const s=(k,h)=>tr.querySelector(`[data-c=${k}]`).innerHTML=h;
-    s('cp',r.b>0?`${brl(r.cpEf)}<div class="sub">c/ ${r.b} bonif. · sem: ${brl(r.c.cp)}</div>`:brl(r.c.cp));s('min',`<span style="color:${r.pr<r.min?'var(--neg)':'inherit'}">${brl(r.min)}</span><div class="sub">meta ${brl(r.alvo)}</div>`);s('dmax',r.dmax>0?`<b style="color:var(--pos)">${pct(r.dmax)}</b><div class="sub">até ${brl(r.piso)}</div>`:`<b style="color:var(--neg)">0%</b><div class="sub">subir p/ ${brl(r.piso)}</div>`);s('mg',mgChip(r.mg));s('res',`<b style="color:${r.res<0?'var(--neg)':'var(--pos)'}">${brl(r.res)}</b>`)});
+    s('cp',r.b>0?`${brl(r.cpEf)}<div class="sub">c/ ${r.b} bonif. · sem: ${brl(r.c.cp)}</div>`:brl(r.c.cp));s('min',`<span style="color:${r.pr<r.min?'var(--neg)':'inherit'}">${brl(r.min)}</span><div class="sub">meta ${brl(r.alvo)}</div>`);s('dmax',r.dmax>0?`<b style="color:var(--pos)">${pct(r.dmax)}</b><div class="sub">até ${brl(r.piso)}</div>`:`<b style="color:var(--neg)">0%</b><div class="sub">subir p/ ${brl(r.piso)}</div>`);{const tb=num(r.p.preco),d=tb>0?(tb-r.pr)/tb:0,dg=num(P.desc)>0?' c/ desc. geral':'';s('tab',tb<=0?'':d>0.0005?`<span class="tb-dn" title="Tabela ${brl(tb)} · preço efetivo ${brl(r.pr)}${dg}">▼ ${pct(d)} abaixo da tabela</span><span class="tb-v">tabela ${brl(tb)}${dg}</span>`:d<-0.0005?`<span class="tb-up">▲ ${pct(-d)} acima da tabela</span>`:`<span class="tb-ok">= preço de tabela</span>`)}s('mg',mgChip(r.mg));s('res',`<b style="color:${r.res<0?'var(--neg)':'var(--pos)'}">${brl(r.res)}</b>`)});
   {const F=T.F;const reg=F.modo==='reg';$('truck').style.display=reg?'':'none';$('cargaBox').style.display=reg&&D.cam.base!=='litros'?'':'none';
    $('cargaInp').placeholder=brl(num(D.cam.valorCarga))+' (padrão)';
    if(reg){$('ocupInp').placeholder='auto: '+pct(F.auto);const oc=F.oc,cheias=Math.floor(oc),resto=oc-cheias,cor=oc>1?'var(--warn)':'var(--navy)';
