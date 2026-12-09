@@ -257,6 +257,14 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
         <button class="btn-p" id="pubBtn">Publicar estes dados para todos</button>
       </div>
       <p class="sub" id="pubMsg" style="margin:8px 0 0"></p>
+      <details id="ghBox" style="margin-top:10px"><summary>Configurar publicação direta no GitHub (uma vez neste aparelho)</summary>
+        <div style="display:grid;gap:10px;margin-top:10px;max-width:560px">
+          <p class="sub" style="margin:0">Crie um token em <b>github.com → Settings → Developer settings → Personal access tokens → Fine-grained tokens</b>, com acesso só ao repositório <b>multcaixa-custos</b> e permissão <b>Contents: Read and write</b>. O token fica salvo só neste navegador; não vai para o app dos vendedores.</p>
+          <label><span class="lbl">Repositório (dono/nome)</span><input id="ghRepo" autocomplete="off" spellcheck="false"></label>
+          <label><span class="lbl">Token do GitHub</span><input id="ghTok" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+          <div class="acts"><button class="btn-p" id="ghSave" type="button">Salvar configuração</button><button id="ghDel" type="button">Remover token</button><button id="pubArq" type="button">Baixar arquivo (modo antigo)</button></div>
+          <p class="sub" id="ghMsg" style="margin:0"></p>
+        </div></details>
     </div>
     <div class="card">
       <div class="hdr"><h3>Preços da gestão de compras</h3><div class="acts"><button type="button" id="cImpBtn">Importar precos_insumos_simulador.json</button><input type="file" id="cImpFile" accept=".json" hidden></div></div>
@@ -318,7 +326,7 @@ const base=()=>({
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const num0=(v,d)=>{const x=parseFloat(v);return isFinite(x)?x:d};
 let D=(()=>{const loc=ls.get('mc_sim_dados_v1');
-  if(PUBLICADO&&PUBLICADO.dados&&(!loc||loc._base!==PUBLICADO.versao)){const d={...base(),...JSON.parse(JSON.stringify(PUBLICADO.dados))};d._base=PUBLICADO.versao;d._pubEm=PUBLICADO.publicado_em||'';d._edPub=d.editado;d._novo=1;return d}
+  if(PUBLICADO&&PUBLICADO.dados&&(!loc||+PUBLICADO.versao>+(loc._base||0))){const d={...base(),...JSON.parse(JSON.stringify(PUBLICADO.dados))};d._base=PUBLICADO.versao;d._pubEm=PUBLICADO.publicado_em||'';d._edPub=d.editado;d._novo=1;return d}
   return loc||base()})();
 const newP=()=>({id:'PED-'+new Date().toLocaleDateString('pt-BR').split('/').reverse().join('')+'-'+String(Math.floor(Math.random()*900+100)),cliente:'',cidade:'',vendedor:'',pagto:'',comPE:D.comDef.PE,comF:D.comDef.PRFV,freteModo:'reg',regiao:0,ocup:'',valorCarga:'',fretePct:5,freteRs:0,fin:0,desc:0,meta:15,itens:[],ex:false});
 let P=ls.get('mc_sim_pedido_v1');
@@ -652,18 +660,46 @@ $('impBtn').onclick=()=>$('impFile').click();
 $('impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!o.pe||!o.prfv||!o.insF)throw 0;D={...base(),...o};save();renderDados();fillAdd();fillP();paint();$('dMsg').textContent='Dados importados.'}catch(x){$('dMsg').textContent='Arquivo inválido.'}e.target.value=''};
 
 /* ---------- Publicar dados para todos ---------- */
-function pubInfo(){const b=PUBLICADO&&PUBLICADO.versao;const mud=b&&D._base===b&&D.editado&&D.editado!==D._edPub;
-  $('pubInfo').innerHTML=(b?`Versão publicada em uso: <b>${esc(PUBLICADO.publicado_em||PUBLICADO.versao)}</b>.`:'Ainda não há dados publicados: os vendedores usam os valores das fichas técnicas.')+(D.editado&&D.editado!==D._edPub?' Há alterações neste aparelho que ainda não foram publicadas.':'')}
-$('pubBtn').onclick=async()=>{
-  const agora=new Date();const pubEm=agora.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+function pubInfo(){const b=D._base||(PUBLICADO&&PUBLICADO.versao);const mud=b&&D._base===b&&D.editado&&D.editado!==D._edPub;
+  $('pubInfo').innerHTML=(b?`Versão publicada em uso: <b>${esc(D._pubEm||PUBLICADO?.publicado_em||'')}</b>.`:'Ainda não há dados publicados: os vendedores usam os valores das fichas técnicas.')+(D.editado&&D.editado!==D._edPub?' Há alterações neste aparelho que ainda não foram publicadas.':'')}
+const GH_PATH='simulador/dados_publicados.json';
+const ghRepoPadrao=()=>{const m=/^([\w-]+)\.github\.io$/.exec(location.hostname);const seg=location.pathname.split('/').filter(Boolean)[0];return m&&seg?`${m[1]}/${seg}`:'fabryciomsn-ops/multcaixa-custos'};
+const ghCfg=()=>ls.get('mc_gh_cfg')||{repo:ghRepoPadrao(),token:''};
+function ghFill(){const c=ghCfg();$('ghRepo').value=c.repo||ghRepoPadrao();$('ghTok').value='';$('ghTok').placeholder=c.token?'token salvo (••••'+c.token.slice(-4)+')':'github_pat_…';$('pubBtn').textContent=c.token?'Publicar estes dados para todos':'Publicar estes dados para todos (configurar GitHub)'}
+const b64=t=>{const u=new TextEncoder().encode(t);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+async function ghPut(c,path,txt,msg){const api=`https://api.github.com/repos/${c.repo}/contents/${path}`;const h={Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'};
+  let sha;const g=await fetch(api+'?ref=main&t='+Date.now(),{headers:h,cache:'no-store'});
+  if(g.ok)sha=(await g.json()).sha;else if(g.status===401)throw new Error('token inválido ou vencido');else if(g.status!==404)throw new Error('GitHub respondeu '+g.status);
+  const r=await fetch(api,{method:'PUT',headers:{...h,'Content-Type':'application/json'},body:JSON.stringify({message:msg,content:b64(txt),branch:'main',...(sha?{sha}:{})})});
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(r.status===403||r.status===404?'o token não tem permissão de escrita nesse repositório':('GitHub respondeu '+r.status+(e.message?': '+e.message:'')))}}
+function pacotePub(){const agora=new Date();const pubEm=agora.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
   const dados=JSON.parse(JSON.stringify(D));delete dados._base;delete dados._pubEm;delete dados._edPub;
-  const obj={versao:agora.getTime()+'',publicado_em:pubEm,dados};
-  const txt=JSON.stringify(obj,null,1),nome='dados_simulador_publicados.json',blob=new Blob([txt],{type:'application/json'});
-  let r='erro';
-  if(window.showSaveFilePicker&&window.top===window){try{const h=await window.showSaveFilePicker({suggestedName:nome,id:'mc-pub',types:[{description:'Dados do simulador',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(blob);await w.close();r='ok'}catch(e){r=e&&e.name==='AbortError'?'cancel':'erro'}}
-  if(r==='erro')r=await saveFile(nome,blob,()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;a.click()});
-  if(r==='ok'){D._edPub=D.editado;save();pubInfo();$('pubMsg').innerHTML='<b style="color:var(--pos)">Arquivo gerado.</b> Salve/deixe o <b>dados_simulador_publicados.json</b> na pasta <b>Gestão de Compras - Sistema IA</b> (ou em Downloads) e rode o <b>publicar_dados_simulador.bat</b>. Em seguida, todos os vendedores passam a usar estes dados ao abrir o app.'}
-  else $('pubMsg').textContent=r==='cancel'?'Publicação cancelada.':'Não foi possível gerar o arquivo aqui.'};
+  return{versao:agora.getTime()+'',publicado_em:pubEm,dados}}
+$('pubBtn').onclick=async()=>{
+  const c=ghCfg();const m=$('pubMsg');
+  if(!c.token){$('ghBox').open=true;m.innerHTML='Para publicar direto, configure o repositório e o token do GitHub abaixo (só na primeira vez).';$('ghTok').focus();return}
+  const obj=pacotePub();const txt=JSON.stringify(obj,null,1);const btn=$('pubBtn');btn.disabled=true;m.textContent='Publicando no GitHub…';
+  try{await ghPut(c,GH_PATH,txt,'Publica dados do simulador - '+obj.publicado_em);
+    D._base=obj.versao;D._pubEm=obj.publicado_em;D._edPub=D.editado;save();pubInfo();
+    m.innerHTML=`<b style="color:var(--pos)">Publicado em ${esc(obj.publicado_em)}.</b> Os vendedores recebem estes dados na próxima vez que abrirem o app (o GitHub leva cerca de 1 minuto para atualizar).`}
+  catch(e){m.innerHTML=`<b style="color:var(--neg)">Não publicou:</b> ${esc(e.message||e)}.`+(location.hostname.endsWith('claude.ai')||location.hostname.includes('claude')?' Abra o simulador pelo link do GitHub ou pelo arquivo no computador para publicar.':'')}
+  finally{btn.disabled=false}};
+$('ghSave').onclick=()=>{const repo=$('ghRepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'');const tok=$('ghTok').value.trim()||ghCfg().token;
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){$('ghMsg').textContent='Repositório inválido. Use o formato dono/nome.';return}
+  if(!tok){$('ghMsg').textContent='Cole o token do GitHub.';return}
+  ls.set('mc_gh_cfg',{repo,token:tok});ghFill();$('ghMsg').textContent='Configuração salva neste navegador. Agora é só clicar em "Publicar estes dados para todos".'};
+$('ghDel').onclick=()=>{try{localStorage.removeItem('mc_gh_cfg')}catch(e){}ghFill();$('ghMsg').textContent='Token removido deste navegador.'};
+$('pubArq').onclick=async()=>{const obj=pacotePub();const txt=JSON.stringify(obj,null,1),nome='dados_simulador_publicados.json',blob=new Blob([txt],{type:'application/json'});
+  const r=await saveFile(nome,blob,()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;a.click()});
+  $('ghMsg').innerHTML=r==='ok'?'Arquivo gerado. Deixe na pasta Gestão de Compras (ou Downloads) e rode o <b>publicar_dados_simulador.bat</b>.':'Não foi possível gerar o arquivo.'};
+
+/* vendedores: busca os dados publicados mais recentes no GitHub ao abrir */
+async function buscaPublicado(){if(!/^https?:$/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;
+  try{const r=await fetch('dados_publicados.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const o=await r.json();
+    if(!o||!o.dados||!o.versao||+o.versao<=+(D._base||0))return;
+    D={...base(),...JSON.parse(JSON.stringify(o.dados)),_base:o.versao,_pubEm:o.publicado_em||'',_edPub:o.dados.editado};
+    PUB_REMOTO=o;save();renderDados();fillAdd();fillP();renderItens();renderBon();paint();updIns()}catch(e){}}
+let PUB_REMOTO=null;
 
 /* ---------- Abas ---------- */
 /* Senha da aba Dados: troque o hash abaixo para mudar a senha (hash vazio = sem senha) */
@@ -722,7 +758,7 @@ $('pdfBtn').onclick=async()=>{
 
 function updIns(){const c=COMPRAS&&COMPRAS.gerado_em,usa=Object.keys(COMPRAS.itens||{}).some(usaC);$('updIns').textContent=c&&usa?'Preços dos insumos atualizados em '+c.replace(' ',' às '):'Preços dos insumos: fichas técnicas'}
 updIns();
-fillAdd();fillP();renderItens();renderBon();paint();renderDados();
+fillAdd();fillP();renderItens();renderBon();paint();renderDados();ghFill();buscaPublicado();
 }
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
