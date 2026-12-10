@@ -63,6 +63,7 @@ main{max-width:1360px;margin:0 auto;padding:20px max(4vw,16px) 48px}
     <button role="tab" data-tab="sim" aria-selected="true">Simulador do pedido</button>
     <button role="tab" data-tab="ped" aria-selected="false">Pedidos salvos</button>
     <button role="tab" data-tab="dados" aria-selected="false">Dados de custo</button>
+    <button role="tab" data-tab="cus" aria-selected="false">Custo do produto</button>
   </nav>
 </header>
 
@@ -110,7 +111,7 @@ main{padding:14px 10px 84px}.card{padding:14px;border-radius:12px}
 .mbar{display:none}
 @media(max-width:1180px){.mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;align-items:center;gap:10px;justify-content:space-between;padding:10px max(14px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom));background:var(--navy);color:#fff;border:0;border-radius:0;font:inherit;text-align:left;box-shadow:0 -6px 20px rgba(0,0,0,.18);cursor:pointer;width:100%;min-height:56px}
 .mbar b{font:800 19px "Inter Tight";font-variant-numeric:tabular-nums}.mbar .s{font-size:12px;opacity:.85;display:block}.mbar .st{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.16);white-space:nowrap}
-body.vped .mbar,body.vdados .mbar{display:none}main{padding-bottom:90px}}
+body.vped .mbar,body.vdados .mbar,body.vcus .mbar{display:none}main{padding-bottom:90px}}
 @media(max-width:600px){.items thead{display:none}.items tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}.items td{border:0;padding:0}.items td.pc{grid-column:1/-1}.items td.res{grid-column:1/-1;display:flex;justify-content:space-between}.items .q,.items .pr{width:100%}.items td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mut)}}
 </style>
 <section id="v-sim">
@@ -250,7 +251,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
 <section id="v-lock" hidden>
   <form class="card" id="lockForm" style="max-width:420px;margin:40px auto;display:grid;gap:12px">
     <h2>Aba protegida</h2>
-    <p class="sub" style="margin:0">Os dados de custo só podem ser vistos e alterados com a senha da gerência.</p>
+    <p class="sub" style="margin:0">Os dados de custo e o custo do produto só podem ser vistos e alterados com a senha da gerência.</p>
     <label><span class="lbl">Senha</span><input type="password" id="lockPw" autocomplete="current-password"></label>
     <button class="btn-p" type="submit">Desbloquear</button>
     <p class="sub" id="lockMsg" style="margin:0"></p>
@@ -302,13 +303,67 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
       <div id="recs"></div></div>
   </div>
 </section>
+<section id="v-cus" hidden>
+  <style>
+  .cu td input{max-width:112px}
+  .cu td,.cu th{white-space:nowrap}.cu td.n{white-space:normal;min-width:150px}
+  .cu tfoot td{font-weight:700;border-top:2px solid var(--line);background:color-mix(in srgb,var(--navy) 6%,transparent)}
+  .cmvb{display:flex;align-items:center;gap:8px;justify-content:flex-end}.cmvb i{display:block;width:70px;height:8px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}.cmvb i span{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+  .ck{display:flex;align-items:center;gap:8px;font-size:14px;min-height:40px}.ck input{width:20px;min-height:20px}
+  .brk{display:grid;gap:5px;margin-top:10px}.brk .r{display:grid;grid-template-columns:minmax(0,13em) minmax(30px,1fr) auto;gap:10px;align-items:center;font-size:13px}.brk .b{height:12px;background:var(--line);border-radius:4px;position:relative}.brk .b span{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--navy)}.brk .r>span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cu-grp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:4px 0 12px}.cu-grp div{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--navy) 7%,transparent)}.cu-grp b{display:block;font:800 20px "Inter Tight";font-variant-numeric:tabular-nums}
+  .dt select{min-height:36px;padding:5px 8px;font-size:14px}
+  .savebar{margin-top:12px;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--navy) 8%,transparent);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;font-size:14px}
+  .eqb{border:1px solid var(--line);border-radius:12px;padding:14px}.eqb h4{margin:0 0 10px;font:700 16px "Inter Tight"}.eqb .kv{font-size:13.5px}
+  .cmp td,.cmp th{white-space:nowrap}.cmp tr.sec td{background:color-mix(in srgb,var(--navy) 9%,transparent);font-weight:700}.cmp tr.gr td{font-weight:700;background:color-mix(in srgb,#c9a227 10%,transparent)}
+  @media(max-width:600px){.cmp{min-width:640px}}
+  @media(max-width:600px){.dt.cu{min-width:720px}#cuIns{min-width:820px}#cuComp{min-width:600px}}
+  </style>
+  <div class="dados">
+    <div class="card">
+      <div class="hdr"><h2>Custo do produto e CMV</h2>
+        <div class="acts"><button class="btn-p" id="cuPdf" type="button">Relatório PDF</button><button id="cuAtu" type="button">Atualizar compras</button><button id="cuArqBtn" type="button">Carregar arquivo da gestão de compras</button><input type="file" id="cuArq" accept=".html,.htm,.json" hidden><button id="cuLock" type="button">Bloquear aba</button></div></div>
+      <div class="grid g4" style="align-items:end">
+        <label><span class="lbl">Mês dos preços de compra</span><select id="cuMes"></select></label>
+        <label class="ck"><input type="checkbox" id="cuLiq"> CMV sobre o preço líquido de impostos</label>
+        <label class="ck"><input type="checkbox" id="cuProd"> Somar energia e mão de obra</label>
+      </div>
+      <p class="sub" id="cuInfo" style="margin:10px 0 0"></p>
+      <p class="sub" id="cuMsg" style="margin:4px 0 0"></p>
+      <div class="savebar" id="cuSalvo"></div>
+    </div>
+    <div class="kpis" id="cuKpi" style="margin:0"></div>
+    <div class="card"><div class="hdr"><h3 id="cuTitF">Fibra de vidro — CMV por caixa</h3></div><div class="cu-grp" id="cuGF"></div><div class="scroll"><table class="dt cu" id="cuTF"></table></div><details style="margin-top:12px"><summary>Composição do CMV do grupo Fibra (por insumo)</summary><div class="brk" id="cuBrF"></div></details></div>
+    <div class="card"><div class="hdr"><h3 id="cuTitP">Polietileno — CMV por caixa</h3></div><div class="cu-grp" id="cuGP"></div><div class="scroll"><table class="dt cu" id="cuTP"></table></div><details style="margin-top:12px"><summary>Composição do CMV do grupo Polietileno (por insumo)</summary><div class="brk" id="cuBrP"></div></details></div>
+    <div class="card"><div class="hdr"><h3>Ponto de equilíbrio do mês</h3></div>
+      <p class="sub" style="margin:0 0 10px">Margem de contribuição = preço de venda − custo do produto − impostos − comissão − frete (impostos e comissão da aba Dados de custo). Ponto de equilíbrio = custos fixos ÷ margem de contribuição.</p>
+      <div class="d2" id="cuEq"></div><div id="cuEqT"></div></div>
+    <div class="card"><div class="hdr"><h3>Comparativo de custos por mês</h3><div class="acts" style="align-items:center"><label class="ck">De <select id="cmpDe" style="width:auto"></select></label><label class="ck">até <select id="cmpAte" style="width:auto"></select></label><button class="btn-p" id="cmpPdf" type="button">Relatório comparativo PDF</button></div></div>
+      <p class="sub" style="margin:0 0 8px">Meses com ✔ usam o custo salvo; os outros são calculados com a composição atual e as compras de cada mês. Vermelho = subiu em relação ao mês anterior, verde = caiu.</p>
+      <div class="scroll"><table class="dt cmp" id="cmpT"></table></div>
+      <details style="margin-top:10px"><summary>Preço dos insumos por mês</summary><div class="scroll"><table class="dt cmp" id="cmpI"></table></div></details>
+      <p class="sub" id="cmpMsg" style="margin:6px 0 0"></p></div>
+    <div class="card">
+      <div class="hdr"><h3>Composição dos produtos</h3><select id="cuProdSel" style="width:auto;min-width:240px" aria-label="Produto"></select></div>
+      <p class="sub" style="margin:0 0 8px">Começa pela composição das fichas técnicas (a mesma do simulador). Alterar aqui só muda esta aba — o simulador dos vendedores continua com a ficha.</p>
+      <div class="scroll"><table class="dt" id="cuComp"></table></div>
+      <div class="acts" style="margin-top:10px;align-items:center"><select id="cuAddSel" style="width:auto;min-width:260px;max-width:100%" aria-label="Item para adicionar"></select><button id="cuAdd" type="button">Adicionar item</button><button id="cuRst" type="button">Restaurar composição da ficha</button></div>
+    </div>
+    <div class="card">
+      <div class="hdr"><h3>Insumos — preço de compra no mês</h3></div>
+      <p class="sub" style="margin:0 0 8px">Preço = média ponderada das compras do mês escolhido (valor com frete/IPI da gestão de compras ÷ quantidade); sem compra, mês anterior; sem compra, 2 meses antes; sem compra em 3 meses, vale a ficha. Vincule o insumo a um produto da gestão de compras para puxar o preço.</p>
+      <div class="scroll"><table class="dt" id="cuIns"></table></div>
+      <div class="acts" style="margin-top:10px;align-items:end"><label style="flex:1 1 200px"><span class="lbl">Novo insumo manual</span><input id="cuNovoN" placeholder="Nome do insumo"></label><label style="width:90px"><span class="lbl">Unidade</span><input id="cuNovoU" placeholder="kg"></label><label style="width:130px"><span class="lbl">Preço (R$)</span><input id="cuNovoP" inputmode="decimal"></label><button id="cuNovo" type="button">Cadastrar</button></div>
+    </div>
+  </div>
+</section>
 </main>
 <button class="mbar" id="mbar" type="button" aria-label="Ver resultado do pedido"><span><span class="s">Resultado do pedido</span><b id="mbRes">—</b></span><span><span class="s" id="mbMg" style="text-align:right"></span><span class="st" id="mbSt"></span></span></button>
 
 <script>
 {
 const DEF={"pe":[{"id":"Cx310Pe","nome":"Caixa 310L Polietileno","cap":310,"pe":8,"gas":2.5,"adesivo":1,"preco":175},{"id":"Cx500Pe","nome":"Caixa 500L Polietileno","cap":500,"pe":9.5,"gas":2.9688,"adesivo":1,"preco":185},{"id":"Cx1000Pe","nome":"Caixa 1000L Polietileno","cap":1000,"pe":15.5,"gas":4.8438,"adesivo":1,"preco":288},{"id":"Cx2000Pe","nome":"Caixa 2000L Polietileno","cap":2000,"pe":32,"gas":10,"adesivo":1,"preco":769.82}],"prfv":[{"id":"Cx250F","nome":"Caixa 250L Fibra de Vidro","cap":250,"peso":8.45,"preco":182.12,"maq":0.2,"q":[3.46,1.21,2.63,1.31,3,0.066,0.35,0.006,0.01,0.005,0.077,3,0.112,0.003,1,1,1,1]},{"id":"Cx310F","nome":"Caixa 310L Fibra de Vidro","cap":310,"peso":9.3,"preco":196.14,"maq":0.23,"q":[3.7,1.29,2.81,1.41,4,0.076,0.41,0.007,0.011,0.006,0.088,3,0.128,0.004,1,1,1,1]},{"id":"Cx500F","nome":"Caixa 500L Fibra de Vidro","cap":500,"peso":12.3,"preco":220.19,"maq":0.35,"q":[5.43,1.89,4.13,2.05,5,0.114,0.614,0.011,0.017,0.009,0.131,3,0.193,0.005,1,1,1,1]},{"id":"Cx1000F","nome":"Caixa 1.000L Fibra de Vidro","cap":1000,"peso":18.5,"preco":336.91,"maq":0.53,"q":[8.08,2.82,6.14,3.08,4,0.171,0.921,0.017,0.026,0.013,0.197,3,0.289,0.008,1,1,1,1]},{"id":"Cx1500F","nome":"Caixa 1.500L Fibra de Vidro","cap":1500,"peso":28.6,"preco":736.36,"maq":0.76,"q":[11.62,4.04,8.83,4.39,6,0.246,1.331,0.024,0.037,0.019,0.284,3,0.417,0.012,1,1,1,1]},{"id":"Cx2000F","nome":"Caixa 2.000L Fibra de Vidro","cap":2000,"peso":34.4,"preco":867.18,"maq":0.96,"q":[14.45,5.04,10.98,5.52,7,0.313,1.68,0.03,0.047,0.024,0.361,3,0.529,0.015,1,1,1,1]},{"id":"Cx3000F","nome":"Caixa 3.000L Fibra de Vidro","cap":3000,"peso":43.8,"preco":1083.31,"maq":1.31,"q":[19.38,6.76,14.73,7.43,6,0.427,2.304,0.041,0.064,0.033,0.492,3,0.722,0.02,1,1,1,1]},{"id":"Cx5000F","nome":"Caixa 5.000L Fibra de Vidro","cap":5000,"peso":73,"preco":1977.68,"maq":1.51,"q":[37.67,12.19,16.17,9,7,0.73,3.94,0.071,0.11,0.08333333333333333,1,3,0.5,0.02211,1,1,1,1]},{"id":"Cx10000F","nome":"Caixa 10.000L Fibra de Vidro","cap":10000,"peso":140,"preco":3332.62,"maq":4.08,"q":[58,31.36,27.2,24.78,10,1.32,7.16,0.12,0.2,0.102,1.53,3,2.246,0.063,1,1,1,1]},{"id":"Cx15000F","nome":"Caixa 15.000L Fibra de Vidro","cap":15000,"peso":215,"preco":6428.26,"maq":6.01,"q":[120.4,51.6,20.3,24.72,20,1.95,10.54,0.18,0.29,0.15,2.25,3,3.3,0.093,1,1,1,1]},{"id":"Cx20000F","nome":"Caixa 20.000L Fibra de Vidro","cap":20000,"peso":298,"preco":9160.81,"maq":8.75,"q":[173.6,74.4,29,34.1,30,2.84,15.35,0.27,0.42,0.219,3.28,3,4.81,0.136,1,1,1,1]}],"insF":[{"n":"Resina","p":14.62},{"n":"Fibra de Vidro","p":9.75},{"n":"Carbonato de cálcio","p":0.5},{"n":"Gel coat","p":12.1},{"n":"Selo de vedação","p":0.01},{"n":"Thinner","p":5},{"n":"Estireno","p":10},{"n":"Esmalte Sintético","p":27.94},{"n":"Cera","p":18},{"n":"Disco lixa 4\" gr 36","p":4},{"n":"Mek 45","p":18},{"n":"Parafusos","p":0.19},{"n":"Lâminas","p":1.8},{"n":"Dma","p":19},{"n":"Adesivo de manual de instalação","p":0.08},{"n":"Adesivo de tampa","p":0.19},{"n":"Rateamento de Epis","p":0.3},{"n":"Rateamento de manutenção de molde","p":0.4}]};
-const COMPRAS_EMB=/*COMPRAS_INI*/{"gerado_em": "09/12/2026 14:19", "regra": "mês corrente > mês anterior > 2 meses atrás > planilha", "itens": {"PE:pe": {"produto": "POLIETILENO PEBD", "un": "kg", "preco": 11.8005, "notas": 1, "ignoradas": 0, "periodo": "dez/26", "ultima": "2026-12-07", "criterio": "mês corrente", "fornecedores": ["ZERO GRAU ATACADOS"]}, "PE:gas": {"produto": "GAS A GRANEL GLP", "un": "kg", "preco": 8.352, "notas": 4, "ignoradas": 0, "periodo": "dez/26", "ultima": "2026-12-07", "criterio": "mês corrente", "fornecedores": ["BAHIANA GAS - MATARIPE"]}, "F:Resina": {"produto": "RESINA POLIESTER LAMINACAO GERAL", "un": "kg", "preco": 14.8534, "notas": 2, "ignoradas": 0, "periodo": "dez/26", "ultima": "2026-12-08", "criterio": "mês corrente", "fornecedores": ["BEMA TINTAS LTDA", "GRUPO INOQUIMICA"]}, "F:Fibra de Vidro": {"produto": "ROVING", "un": "kg", "preco": 9.3095, "notas": 3, "ignoradas": 0, "periodo": "dez/26", "ultima": "2026-12-08", "criterio": "mês corrente", "fornecedores": ["FIBRACO", "PERCILGLASS RESINAS"]}, "F:Carbonato de cálcio": {"produto": "CARBONATO DE CALCIO CALCITA #325 (SACO 25 KG)", "un": "kg", "preco": 0.35, "notas": 1, "ignoradas": 0, "periodo": "nov/26", "ultima": "2026-11-03", "criterio": "mês anterior", "fornecedores": ["CALMIL"]}, "F:Thinner": {"produto": "THINNER", "un": "L", "preco": 9.0, "notas": 2, "ignoradas": 0, "periodo": "nov/26", "ultima": "2026-11-24", "criterio": "mês anterior", "fornecedores": ["GR COMERCIAL DE TINTAS LTDA"]}, "F:Cera": {"produto": "CERA DESMOLDANTE", "un": "kg", "preco": 39.5607, "notas": 6, "ignoradas": 0, "periodo": "nov/26", "ultima": "2026-11-26", "criterio": "mês anterior", "fornecedores": ["AG BRASIL COMPOSITOS LTDA", "FIBRACO", "SENNI"]}, "F:Mek 45": {"produto": "CATALISADOR", "un": "kg", "preco": 20.9123, "notas": 4, "ignoradas": 0, "periodo": "nov/26", "ultima": "2026-11-26", "criterio": "mês anterior", "fornecedores": ["AG BRASIL COMPOSITOS LTDA", "SENNI"]}, "F:Disco lixa 4\" gr 36": {"produto": "DISCO DE LIXA 4X1/2 36", "un": "un", "preco": 4.95, "notas": 1, "ignoradas": 0, "periodo": "dez/26", "ultima": "2026-12-02", "criterio": "mês corrente", "fornecedores": ["L ANSELMO SANTOS LTDA"]}, "F:Lâminas": {"produto": "LAMINA 1 FURO", "un": "un", "preco": 3.8, "notas": 1, "ignoradas": 0, "periodo": "dez/26", "ultima": "2026-12-07", "criterio": "mês corrente", "fornecedores": ["CONFIBRAS"]}, "F:Dma": {"produto": "ACELERADOR DMA - 1 LT", "un": "L", "preco": 62.9333, "notas": 3, "ignoradas": 0, "periodo": "nov/26", "ultima": "2026-11-24", "criterio": "mês anterior", "fornecedores": ["FIBRACO", "SENNI"]}}, "sem_compra": {"PE:ades": {"produto": "ADESIVO MULTCAIXA", "un": "un", "ultima": "2026-03-02"}}}/*COMPRAS_FIM*/;
+const COMPRAS_EMB=/*COMPRAS_INI*/{"gerado_em": "10/12/2026 17:30", "regra": "mês corrente > mês anterior > 2 meses atrás > planilha", "itens": {"PE:pe": {"produto": "POLIETILENO PEBD", "un": "kg", "preco": 11.8005, "notas": 1, "ignoradas": 0, "periodo": "dez/26", "ultima": "2026-12-07", "criterio": "mês corrente", "fornecedores": ["ZERO GRAU ATACADOS"]}, "PE:gas": {"produto": "GAS A GRANEL GLP", "un": "kg", "preco": 8.352, "notas": 4, "ignoradas": 0, "periodo": "dez/26", "ultima": "2026-12-07", "criterio": "mês corrente", "fornecedores": ["BAHIANA GAS - MATARIPE"]}, "F:Resina": {"produto": "RESINA POLIESTER LAMINACAO GERAL", "un": "kg", "preco": 14.8534, "notas": 2, "ignoradas": 0, "periodo": "dez/26", "ultima": "2026-12-08", "criterio": "mês corrente", "fornecedores": ["BEMA TINTAS LTDA", "GRUPO INOQUIMICA"]}, "F:Fibra de Vidro": {"produto": "ROVING", "un": "kg", "preco": 9.3095, "notas": 3, "ignoradas": 0, "periodo": "dez/26", "ultima": "2026-12-08", "criterio": "mês corrente", "fornecedores": ["FIBRACO", "PERCILGLASS RESINAS"]}, "F:Carbonato de cálcio": {"produto": "CARBONATO DE CALCIO CALCITA #325 (SACO 25 KG)", "un": "kg", "preco": 0.35, "notas": 1, "ignoradas": 0, "periodo": "nov/26", "ultima": "2026-11-03", "criterio": "mês anterior", "fornecedores": ["CALMIL"]}, "F:Thinner": {"produto": "THINNER", "un": "L", "preco": 9.0, "notas": 2, "ignoradas": 0, "periodo": "nov/26", "ultima": "2026-11-24", "criterio": "mês anterior", "fornecedores": ["GR COMERCIAL DE TINTAS LTDA"]}, "F:Cera": {"produto": "CERA DESMOLDANTE", "un": "kg", "preco": 39.5607, "notas": 6, "ignoradas": 0, "periodo": "nov/26", "ultima": "2026-11-26", "criterio": "mês anterior", "fornecedores": ["AG BRASIL COMPOSITOS LTDA", "FIBRACO", "SENNI"]}, "F:Mek 45": {"produto": "CATALISADOR", "un": "kg", "preco": 20.9123, "notas": 4, "ignoradas": 0, "periodo": "nov/26", "ultima": "2026-11-26", "criterio": "mês anterior", "fornecedores": ["AG BRASIL COMPOSITOS LTDA", "SENNI"]}, "F:Disco lixa 4\" gr 36": {"produto": "DISCO DE LIXA 4X1/2 36", "un": "un", "preco": 4.95, "notas": 1, "ignoradas": 0, "periodo": "dez/26", "ultima": "2026-12-02", "criterio": "mês corrente", "fornecedores": ["L ANSELMO SANTOS LTDA"]}, "F:Lâminas": {"produto": "LAMINA 1 FURO", "un": "un", "preco": 3.8, "notas": 1, "ignoradas": 0, "periodo": "dez/26", "ultima": "2026-12-07", "criterio": "mês corrente", "fornecedores": ["CONFIBRAS"]}, "F:Dma": {"produto": "ACELERADOR DMA - 1 LT", "un": "L", "preco": 62.9333, "notas": 3, "ignoradas": 0, "periodo": "nov/26", "ultima": "2026-11-24", "criterio": "mês anterior", "fornecedores": ["FIBRACO", "SENNI"]}}, "sem_compra": {"PE:ades": {"produto": "ADESIVO MULTCAIXA", "un": "un", "ultima": "2026-03-02"}}}/*COMPRAS_FIM*/;
 const PUBLICADO=/*DADOS_INI*/{"versao": "1796506288068", "publicado_em": "05/12/2026, 18:31", "dados": {"pe": [{"id": "Cx310Pe", "nome": "Caixa 310L Polietileno", "cap": 310, "pe": 8, "gas": 2.5, "adesivo": 1, "preco": 175}, {"id": "Cx500Pe", "nome": "Caixa 500L Polietileno", "cap": 500, "pe": 9.5, "gas": 2.9688, "adesivo": 1, "preco": 185}, {"id": "Cx1000Pe", "nome": "Caixa 1000L Polietileno", "cap": 1000, "pe": 15.5, "gas": 4.8438, "adesivo": 1, "preco": 288}, {"id": "Cx2000Pe", "nome": "Caixa 2000L Polietileno", "cap": 2000, "pe": 32, "gas": 10, "adesivo": 1, "preco": 769.82}], "prfv": [{"id": "Cx250F", "nome": "Caixa 250L Fibra de Vidro", "cap": 250, "peso": 8.45, "preco": 182.12, "maq": 0.2, "q": [3.46, 1.21, 2.63, 1.31, 3, 0.066, 0.35, 0.006, 0.01, 0.005, 0.077, 3, 0.112, 0.003, 1, 1, 1, 1]}, {"id": "Cx310F", "nome": "Caixa 310L Fibra de Vidro", "cap": 310, "peso": 9.3, "preco": 196.14, "maq": 0.23, "q": [3.7, 1.29, 2.81, 1.41, 4, 0.076, 0.41, 0.007, 0.011, 0.006, 0.088, 3, 0.128, 0.004, 1, 1, 1, 1]}, {"id": "Cx500F", "nome": "Caixa 500L Fibra de Vidro", "cap": 500, "peso": 12.3, "preco": 220.19, "maq": 0.35, "q": [5.43, 1.89, 4.13, 2.05, 5, 0.114, 0.614, 0.011, 0.017, 0.009, 0.131, 3, 0.193, 0.005, 1, 1, 1, 1]}, {"id": "Cx1000F", "nome": "Caixa 1.000L Fibra de Vidro", "cap": 1000, "peso": 18.5, "preco": 336.91, "maq": 0.53, "q": [8.08, 2.82, 6.14, 3.08, 4, 0.171, 0.921, 0.017, 0.026, 0.013, 0.197, 3, 0.289, 0.008, 1, 1, 1, 1]}, {"id": "Cx1500F", "nome": "Caixa 1.500L Fibra de Vidro", "cap": 1500, "peso": 28.6, "preco": 736.36, "maq": 0.76, "q": [11.62, 4.04, 8.83, 4.39, 6, 0.246, 1.331, 0.024, 0.037, 0.019, 0.284, 3, 0.417, 0.012, 1, 1, 1, 1]}, {"id": "Cx2000F", "nome": "Caixa 2.000L Fibra de Vidro", "cap": 2000, "peso": 34.4, "preco": 867.18, "maq": 0.96, "q": [14.45, 5.04, 10.98, 5.52, 7, 0.313, 1.68, 0.03, 0.047, 0.024, 0.361, 3, 0.529, 0.015, 1, 1, 1, 1]}, {"id": "Cx3000F", "nome": "Caixa 3.000L Fibra de Vidro", "cap": 3000, "peso": 43.8, "preco": 1083.31, "maq": 1.31, "q": [19.38, 6.76, 14.73, 7.43, 6, 0.427, 2.304, 0.041, 0.064, 0.033, 0.492, 3, 0.722, 0.02, 1, 1, 1, 1]}, {"id": "Cx5000F", "nome": "Caixa 5.000L Fibra de Vidro", "cap": 5000, "peso": 73, "preco": 1977.68, "maq": 1.51, "q": [37.67, 12.19, 16.17, 9, 7, 0.73, 3.94, 0.071, 0.11, 0.08333333333333333, 1, 3, 0.5, 0.02211, 1, 1, 1, 1]}, {"id": "Cx10000F", "nome": "Caixa 10.000L Fibra de Vidro", "cap": 10000, "peso": 140, "preco": 3332.62, "maq": 4.08, "q": [58, 31.36, 27.2, 24.78, 10, 1.32, 7.16, 0.12, 0.2, 0.102, 1.53, 3, 2.246, 0.063, 1, 1, 1, 1]}, {"id": "Cx15000F", "nome": "Caixa 15.000L Fibra de Vidro", "cap": 15000, "peso": 215, "preco": 6428.26, "maq": 6.01, "q": [120.4, 51.6, 20.3, 24.72, 20, 1.95, 10.54, 0.18, 0.29, 0.15, 2.25, 3, 3.3, 0.093, 1, 1, 1, 1]}, {"id": "Cx20000F", "nome": "Caixa 20.000L Fibra de Vidro", "cap": 20000, "peso": 298, "preco": 9160.81, "maq": 8.75, "q": [173.6, 74.4, 29, 34.1, 30, 2.84, 15.35, 0.27, 0.42, 0.219, 3.28, 3, 4.81, 0.136, 1, 1, 1, 1]}], "insF": [{"n": "Resina", "p": 14.62}, {"n": "Fibra de Vidro", "p": 9.75}, {"n": "Carbonato de cálcio", "p": 0.5}, {"n": "Gel coat", "p": 12.1}, {"n": "Selo de vedação", "p": 0.01}, {"n": "Thinner", "p": 5}, {"n": "Estireno", "p": 10}, {"n": "Esmalte Sintético", "p": 27.94}, {"n": "Cera", "p": 18}, {"n": "Disco lixa 4\" gr 36", "p": 4}, {"n": "Mek 45", "p": 18}, {"n": "Parafusos", "p": 0.19}, {"n": "Lâminas", "p": 1.8}, {"n": "Dma", "p": 19}, {"n": "Adesivo de manual de instalação", "p": 0.08}, {"n": "Adesivo de tampa", "p": 0.19}, {"n": "Rateamento de Epis", "p": 0.3}, {"n": "Rateamento de manutenção de molde", "p": 0.4}], "insPE": {"pe": 11.8, "gas": 8.35, "ades": 2, "en": 0.14, "mo": 0.56}, "fx": {"en": 0.20299785703205642, "mo": 0.876650722078698, "outros": 25}, "varPE": [{"n": "ICMS (débito)", "v": 6.13}, {"n": "PIS", "v": 0}, {"n": "COFINS", "v": 0}, {"n": "IRPJ", "v": 0}, {"n": "CSLL", "v": 0}], "varF": [{"n": "ICMS (débito)", "v": 6.13}, {"n": "PIS", "v": 0}, {"n": "COFINS", "v": 0}, {"n": "IRPJ", "v": 0}, {"n": "CSLL", "v": 0}], "comDef": {"PE": 3, "PRFV": 5}, "par": {"aprov": 15, "aceit": 5, "fixo": 0}, "cam": {"diesel": 7.25, "kml": 3.5, "manut": 0.7, "deprec": 0.5, "diaria": 400, "kmdia": 450, "cap": 40000, "valorCarga": 130000, "base": "valor"}, "reg": [{"n": "BA · Feira de Santana e entorno", "km": 30, "ped": 0}, {"n": "BA · Salvador e RMS", "km": 115, "ped": 0}, {"n": "BA · Recôncavo (Sto. Antônio de Jesus / Cruz das Almas)", "km": 110, "ped": 0}, {"n": "BA · Litoral Norte e Agreste (Alagoinhas / Esplanada)", "km": 120, "ped": 0}, {"n": "BA · Nordeste baiano (Serrinha / Ribeira do Pombal / Euclides da Cunha)", "km": 200, "ped": 0}, {"n": "BA · Chapada Diamantina (Itaberaba / Seabra)", "km": 230, "ped": 0}, {"n": "BA · Jequié e Vale do Jiquiriçá", "km": 240, "ped": 0}, {"n": "BA · Piemonte e Irecê (Jacobina / Irecê)", "km": 300, "ped": 0}, {"n": "BA · Norte (Senhor do Bonfim / Juazeiro)", "km": 380, "ped": 0}, {"n": "BA · Sul (Itabuna / Ilhéus)", "km": 380, "ped": 0}, {"n": "BA · Sudoeste (Vitória da Conquista / Brumado)", "km": 400, "ped": 0}, {"n": "BA · Paulo Afonso e Sertão Norte", "km": 400, "ped": 0}, {"n": "BA · Extremo Sul (Eunápolis / Teixeira de Freitas)", "km": 650, "ped": 0}, {"n": "BA · Guanambi e Bom Jesus da Lapa", "km": 650, "ped": 0}, {"n": "BA · Oeste (Barreiras / LEM)", "km": 770, "ped": 0}, {"n": "SE · Aracaju e interior", "km": 300, "ped": 0}, {"n": "PE · Petrolina e Sertão", "km": 400, "ped": 0}, {"n": "AL · Maceió / Arapiraca", "km": 540, "ped": 0}, {"n": "CE · Cariri (Juazeiro do Norte / Crato)", "km": 750, "ped": 0}, {"n": "PE · Recife / Caruaru", "km": 780, "ped": 0}, {"n": "PB · João Pessoa / Campina Grande", "km": 880, "ped": 0}, {"n": "RN · Natal / Mossoró", "km": 1050, "ped": 0}, {"n": "PI · Teresina", "km": 1080, "ped": 0}, {"n": "CE · Fortaleza", "km": 1150, "ped": 0}, {"n": "MA · São Luís / Imperatriz", "km": 1550, "ped": 0}], "rev": {"PE": "REV22 – 05/12/2026", "PRFV": "REV22 – 05/12/2026"}, "editado": "05/12/2026, 18:30", "usarC": {"PE:pe": true}}}/*DADOS_FIM*/;
 const LOGO=document.getElementById('logo').src;
 const REGS=[
@@ -729,9 +784,10 @@ const SENHA_HASH='dc318067';
 const hsh=t=>{let h=0x811c9dc5;for(const ch of 'mc|'+t){h^=ch.codePointAt(0);h=Math.imul(h,0x01000193)>>>0}return h.toString(16)};
 let liberado=!SENHA_HASH;
 $('mbar').onclick=()=>$('visor').scrollIntoView({behavior:'smooth',block:'start'});
-function aba(t){document.body.className=t==='sim'?'':'v'+t;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===t));$('v-sim').hidden=t!=='sim';$('v-ped').hidden=t!=='ped';if(t==='ped')renderPed();$('v-dados').hidden=!(t==='dados'&&liberado);$('v-lock').hidden=!(t==='dados'&&!liberado);if(t==='sim'){renderItens();paint()}if(t==='dados'&&!liberado)setTimeout(()=>$('lockPw').focus(),0)}
+let abaAt='sim';
+function aba(t){abaAt=t;const prot=t==='dados'||t==='cus';document.body.className=t==='sim'?'':'v'+t;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===t));$('v-sim').hidden=t!=='sim';$('v-ped').hidden=t!=='ped';if(t==='ped')renderPed();$('v-dados').hidden=!(t==='dados'&&liberado);$('v-cus').hidden=!(t==='cus'&&liberado);$('v-lock').hidden=!(prot&&!liberado);if(t==='sim'){renderItens();paint()}if(t==='cus'&&liberado){renderCus();if(!cuBuscou)carregaCompras(false)}if(prot&&!liberado)setTimeout(()=>$('lockPw').focus(),0)}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>aba(b.dataset.tab));
-$('lockForm').onsubmit=e=>{e.preventDefault();if(hsh($('lockPw').value)===SENHA_HASH){liberado=true;$('lockPw').value='';$('lockMsg').textContent='';aba('dados')}else{$('lockMsg').textContent='Senha incorreta.';$('lockPw').select()}};
+$('lockForm').onsubmit=e=>{e.preventDefault();if(hsh($('lockPw').value)===SENHA_HASH){liberado=true;$('lockPw').value='';$('lockMsg').textContent='';aba(abaAt==='cus'?'cus':'dados')}else{$('lockMsg').textContent='Senha incorreta.';$('lockPw').select()}};
 $('lockBtn').onclick=()=>{liberado=!SENHA_HASH;aba(liberado?'dados':'sim')};
 $('lockBtn').hidden=!SENHA_HASH;
 
@@ -895,6 +951,263 @@ $('pdfBtn').onclick=async()=>{
 (async()=>{try{if(window.claude&&window.claude.use)downloads=await window.claude.use('downloads')}catch(e){}})();
 
 function updIns(){const c=COMPRAS&&COMPRAS.gerado_em,usa=Object.keys(COMPRAS.itens||{}).some(usaC);$('updIns').textContent=c&&usa?'Preços dos insumos atualizados em '+c.replace(' ',' às '):'Preços dos insumos: fichas técnicas'}
+
+/* ---------- Custo do produto e CMV (aba protegida) ---------- */
+const CPK='mc_custo_prod_v1',AGK='mc_custo_compras_mes_v1';
+const UN_F={'Resina':'kg','Fibra de Vidro':'kg','Carbonato de cálcio':'kg','Gel coat':'kg','Selo de vedação':'un','Thinner':'L','Estireno':'kg','Esmalte Sintético':'L','Cera':'kg','Disco lixa 4" gr 36':'un','Mek 45':'kg','Parafusos':'un','Lâminas':'un','Dma':'L'};
+const MESN=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const ymLbl=ym=>{if(!ym)return'';const [a,m]=ym.split('-');return MESN[+m-1]+'/'+a.slice(2)};
+const ymAdd=(ym,d)=>{let [a,m]=ym.split('-').map(Number);m+=d;while(m<1){m+=12;a--}while(m>12){m-=12;a++}return a+'-'+String(m).padStart(2,'0')};
+const ymHoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+let AG=ls.get(AGK);if(AG&&AG.m&&Object.values(AG.m).some(o=>!o.L))AG=null;
+let CP=ls.get(CPK)||{};
+const cpSave=()=>ls.set(CPK,CP);
+function seedComp(p,l){if(l==='PE')return[{k:'PE:pe',q:num(p.pe)},{k:'PE:gas',q:num(p.gas)},{k:'PE:ades',q:num(p.adesivo)}].filter(x=>x.q);
+  return D.insF.map((i,idx)=>({k:'F:'+i.n,q:num(p.q[idx])})).filter(x=>x.q&&!/^rateamento/i.test(x.k.slice(2)))}
+function cpInit(){
+  CP.ins=CP.ins||{};CP.comp=CP.comp||{};CP.vendas=CP.vendas||{};if(CP.liq===undefined)CP.liq=false;if(CP.prod===undefined)CP.prod=false;
+  const link=k=>(COMPRAS.itens?.[k]?.produto)||(COMPRAS.sem_compra?.[k]?.produto)||null;
+  [['PE:pe','Polietileno','kg'],['PE:gas','Gás GLP','kg'],['PE:ades','Adesivo MultCaixa','un']].forEach(([k,n,u])=>{if(!CP.ins[k])CP.ins[k]={n,un:u,prod:link(k),uc:D.usarC[k]!==false}});
+  D.insF.forEach(i=>{const k='F:'+i.n;if(!CP.ins[k])CP.ins[k]={n:i.n,un:COMPRAS.itens?.[k]?.un||UN_F[i.n]||'un',prod:link(k),uc:D.usarC[k]!==false}});
+  D.pe.forEach(p=>{if(!CP.comp[p.id])CP.comp[p.id]=seedComp(p,'PE')});
+  D.prfv.forEach(p=>{if(!CP.comp[p.id])CP.comp[p.id]=seedComp(p,'PRFV')});
+  const ms=cuMeses();if(!CP.mes||!ms.includes(CP.mes))CP.mes=ms.includes(ymHoje())?ymHoje():ms[0];
+}
+const fichaOf=k=>{const i=CP.ins[k];if(i&&i.ficha!==undefined&&i.ficha!=='')return num(i.ficha);if(k.startsWith('PE:'))return num(D.insPE[k.slice(3)]);if(k.startsWith('F:')){const f=D.insF.find(x=>'F:'+x.n===k);if(f)return num(f.p)}return 0};
+const fichaBase=k=>k.startsWith('PE:')?num(D.insPE[k.slice(3)]):k.startsWith('F:')?num(D.insF.find(x=>'F:'+x.n===k)?.p):0;
+const insNome=k=>CP.ins[k]?.n||k.replace(/^[A-Z]+:/,'');
+function cuMeses(){const s=new Set([ymHoje()]);if(AG)Object.values(AG.m).forEach(o=>o.L.forEach(x=>s.add(x[0])));return[...s].sort().reverse()}
+const FAIXA=5; /* lançamento com preço acima de 5x ou abaixo de 1/5 do valor da ficha é ignorado (ex.: tambor lançado como 1 litro) */
+function precoMes(k,ym){const i=CP.ins[k]||{};const fb={p:fichaOf(k),crit:'ficha',per:'',n:0};
+  if(!i.prod||i.uc===false)return fb;
+  if(!AG){const c=COMPRAS.itens?.[k];return c&&c.produto===i.prod?{p:c.preco,crit:c.criterio||'compras',per:'',pl:c.periodo,n:c.notas}:fb}
+  const o=AG.m[i.prod];if(!o||!o.L)return fb;const f=fichaOf(k);
+  for(let d=0;d<3;d++){const m=ymAdd(ym,-d);let v=0,q=0,n=0,ig=0;o.L.forEach(x=>{if(x[0]!==m)return;const u=x[1]/x[2];if(f>0&&(u>f*FAIXA||u<f/FAIXA)){ig++;return}v+=x[1];q+=x[2];n++});
+    if(q>0)return{p:v/q,crit:['mês selecionado','mês anterior','2 meses antes'][d],per:m,n,ig}}
+  return fb}
+function custoProd(p,l,ym){const S=CP.fech?.[ym]?.P?.[p.id];if(S){const it=S.itens.map(i=>({k:i.k,q:i.q,nm:i.n,un:i.un,pr:{p:i.p,crit:i.crit,per:i.per,n:0},t:i.q*i.p}));const ext=CP.prod?S.ext:0;return{itens:it,mp:S.mp,ext,cu:S.mp+ext,salvo:true}}return custoProdLive(p,l,ym)}
+function custoProdLive(p,l,ym){const it=(CP.comp[p.id]||[]).map(x=>{const pr=precoMes(x.k,ym);return{k:x.k,q:num(x.q),pr,t:num(x.q)*pr.p}});
+  const mp=it.reduce((a,b)=>a+b.t,0);let ext=0;if(CP.prod)ext=l==='PE'?num(p.pe)*(num(D.insPE.en)+num(D.insPE.mo)):num(p.peso)*(num(D.fx.en)+num(D.fx.mo));
+  return{itens:it,mp,ext,cu:mp+ext}}
+function calcCus(ym=CP.mes){const V=CP.vendas[ym]||{};const tx=l=>CP.liq?impPct(l):0;
+  const lin=(L,l)=>L.map(p=>{const c=custoProd(p,l,ym),c0=custoProd(p,l,ymAdd(ym,-1));const v=V[p.id]||{};const pv=num(v.p),q=num(v.q);const b=pv*(1-tx(l));
+    return{p,l,c,d:c0.cu?c.cu/c0.cu-1:0,pv,q,b,cmv:b>0?c.cu/b:null,mb:b>0?b-c.cu:null}});
+  const grp=R=>{const ok=R.filter(r=>r.b>0);const temQ=ok.some(r=>r.q>0);const W=temQ?ok.filter(r=>r.q>0):ok;const w=r=>temQ?r.q:1;
+    const cus=W.reduce((a,r)=>a+r.c.cu*w(r),0),rec=W.reduce((a,r)=>a+r.b*w(r),0),bruto=W.reduce((a,r)=>a+r.pv*w(r),0),qt=W.reduce((a,r)=>a+w(r),0);
+    const brS=W.length?W:R,br={};brS.forEach(r=>{const f=temQ?r.q:1;r.c.itens.forEach(i=>br[i.k]=(br[i.k]||0)+i.t*f);if(r.c.ext)br._ext=(br._ext||0)+r.c.ext*f});
+    return{n:W.length,temQ,cus,rec,bruto,qt,cmv:rec?cus/rec:null,mb:rec-cus,cuMed:qt?cus/qt:0,pvMed:qt?bruto/qt:0,br}};
+  const F=lin(D.prfv,'PRFV'),Pe=lin(D.pe,'PE'),gF=grp(F),gP=grp(Pe);
+  const tot={cus:gF.cus+gP.cus,rec:gF.rec+gP.rec,bruto:gF.bruto+gP.bruto};tot.cmv=tot.rec?tot.cus/tot.rec:null;tot.mb=tot.rec-tot.cus;tot.temQ=gF.temQ&&gP.temQ;
+  return{ym,F,P:Pe,gF,gP,tot}}
+const cmvCor=v=>v===null?'var(--mut)':v>=0.75?'var(--neg)':v>=0.55?'var(--warn)':'var(--pos)';
+const cmvTxt=v=>v===null?'—':pct(v);
+
+/* leitura dos dados da gestão de compras (mesma base do gestao_compras.html) */
+function extraiDados(t){
+  if(/^\s*\{/.test(t)){const o=parseObj(t);if(o.entradas)return o}
+  const re=/(?:const|let|var|window\.)\s*DADOS\s*=\s*/g;let m;
+  while((m=re.exec(t))){const i=t.indexOf('{',m.index+m[0].length);if(i<0)break;const j=fimObj(t,i);if(j<0)continue;const o=parseObj(t.slice(i,j+1));if(o&&Array.isArray(o.entradas))return o}
+  const k=t.indexOf('"entradas"');if(k>=0){for(let i=t.lastIndexOf('{',k);i>=0;i=t.lastIndexOf('{',i-1)){const j=fimObj(t,i);if(j>k){try{const o=parseObj(t.slice(i,j+1));if(o&&Array.isArray(o.entradas))return o}catch(e){}}if(k-i>2e6)break}}
+  throw new Error('não achei os dados de entradas no arquivo')}
+function fimObj(t,i){let d=0,str=null;for(let p=i;p<t.length;p++){const c=t[p];if(str){if(c==='\\')p++;else if(c===str)str=null;continue}if(c==='"'||c==="'"){str=c;continue}if(c==='{'||c==='[')d++;else if(c==='}'||c===']'){d--;if(!d)return p}}return -1}
+function parseObj(s){try{return JSON.parse(s)}catch(e){return new Function('"use strict";const NaN=null,Infinity=null;return ('+s+')')()}}
+function agregar(dados,fonte){const by={};
+  (dados.entradas||[]).forEach(e=>{const q=+e.quantidade,v=+(e.valor_custo??e.valor_total);if(!(q>0)||!isFinite(v)||!e.produto||!e.ano_mes)return;(by[e.produto]=by[e.produto]||[]).push({m:e.ano_mes,q,v,div:e.divisao,un:e.unidade})});
+  const m={};
+  Object.entries(by).forEach(([p,L])=>{const cnt={};L.forEach(x=>cnt[x.un]=(cnt[x.un]||0)+1);
+    m[p]={div:L[0].div,un:Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0],L:L.map(x=>[x.m,+x.v.toFixed(4),x.q])}});
+  return{gerado_em:dados.gerado_em||'',fonte,lido:new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}),m}}
+let cuBuscou=false;
+const COMPRAS_URL='https://fabryciomsn-ops.github.io/multcaixa-custos/compras/index.html';
+async function carregaCompras(manual){const msg=$('cuMsg');msg.textContent='Buscando o histórico de compras…';
+  const urls=[...(/^https?:$/.test(location.protocol)?['../compras/index.html']:[]),COMPRAS_URL];
+  for(const u of urls){try{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)continue;AG=agregar(extraiDados(await r.text()),'gestão de compras online');ls.set(AGK,AG);cuBuscou=true;msg.textContent='Histórico de compras carregado: '+cuMeses().length+' meses (gestão de compras gerada em '+AG.gerado_em+').';if(!$('v-cus').hidden)renderCus();return}catch(e){}}
+  msg.textContent=AG?'Sem internet agora — usando o último histórico de compras carregado ('+AG.gerado_em+').':'Não consegui ler a gestão de compras (sem internet?). Por isso só aparece o mês atual. Clique em "Atualizar compras" ou use "Carregar arquivo da gestão de compras".'}
+$('cuAtu').onclick=()=>carregaCompras(true);
+$('cuArqBtn').onclick=()=>$('cuArq').click();
+$('cuArq').onchange=async e=>{const f=e.target.files[0];if(!f)return;const msg=$('cuMsg');try{const d=extraiDados(await f.text());AG=agregar(d,'arquivo '+f.name);ls.set(AGK,AG);cuBuscou=true;renderCus();msg.textContent='Arquivo '+f.name+' carregado: '+(d.entradas||[]).length+' lançamentos de entrada, '+cuMeses().length+' meses (gerado em '+AG.gerado_em+').'}catch(x){msg.textContent='Não consegui ler '+f.name+': '+(x.message||x)+'. Use o gestao_compras.html gerado pelo atualizar_compras.py.';alert(msg.textContent)}e.target.value=''};
+$('cuLock').onclick=()=>{liberado=!SENHA_HASH;aba(liberado?'cus':'sim')};
+$('cuLock').hidden=!SENHA_HASH;
+
+/* render */
+function renderCus(){cpInit();cpSave();
+  $('cuMes').innerHTML=cuMeses().map(m=>`<option value="${m}"${m===CP.mes?' selected':''}>${ymLbl(m)}${m===ymHoje()?' (mês atual)':''}</option>`).join('');
+  $('cuLiq').checked=!!CP.liq;$('cuProd').checked=!!CP.prod;
+  $('cuInfo').innerHTML=AG?`Compras: <b>${esc(AG.fonte)}</b>, gerada em <b>${esc(AG.gerado_em)}</b> (lida ${esc(AG.lido)}).`:`Sem histórico mensal carregado — usando os preços atuais do simulador. ${/^https?:$/.test(location.protocol)?'Clique em "Atualizar compras".':'Carregue o arquivo da gestão de compras.'}`;
+  const sub=CP.prod?'matéria-prima + energia e mão de obra':'só matéria-prima';
+  $('cuTitF').textContent=`Fibra de vidro — CMV por caixa (${sub})`;$('cuTitP').textContent=`Polietileno — CMV por caixa (${sub})`;
+  const V=CP.vendas[CP.mes]||{};const pl=CP.liq?'Preço médio de venda (bruto)':'Preço médio de venda';
+  const tab=L=>`<thead><tr><th>Caixa</th><th class="num">Custo / un</th><th class="num">vs ${ymLbl(ymAdd(CP.mes,-1))}</th><th class="num">${pl}</th><th class="num">Qtd vendida <span class="sub">(opcional)</span></th><th class="num">CMV %</th><th class="num">Lucro bruto / un</th><th class="num">Margem bruta</th></tr></thead><tbody>`+
+    L.map(p=>{const v=V[p.id]||{};return`<tr><td class="n">${esc(curto(p.nome))}</td><td class="num" data-cc="${esc(p.id)}"></td><td class="num" data-cd="${esc(p.id)}"></td><td><input data-vp="${esc(p.id)}" inputmode="decimal" value="${v.p?n2(num(v.p)):''}" placeholder="${n2(num(p.preco))}" title="Em branco: sem preço. Sugestão = preço de tabela"></td><td><input data-vq="${esc(p.id)}" inputmode="numeric" value="${v.q?num(v.q):''}" style="max-width:90px"></td><td data-cm="${esc(p.id)}"></td><td class="num" data-cl="${esc(p.id)}"></td><td class="num" data-cg="${esc(p.id)}"></td></tr>`}).join('')+`</tbody><tfoot><tr></tr></tfoot>`;
+  $('cuTF').innerHTML=tab(D.prfv);$('cuTP').innerHTML=tab(D.pe);
+  const ps=[...D.prfv.map(p=>[p,'Fibra']),...D.pe.map(p=>[p,'Polietileno'])];if(!CP.sel||!ps.some(x=>x[0].id===CP.sel))CP.sel=ps[0][0].id;
+  $('cuProdSel').innerHTML=`<optgroup label="Fibra de vidro">${D.prfv.map(p=>`<option value="${esc(p.id)}"${p.id===CP.sel?' selected':''}>${esc(p.nome)}</option>`).join('')}</optgroup><optgroup label="Polietileno">${D.pe.map(p=>`<option value="${esc(p.id)}"${p.id===CP.sel?' selected':''}>${esc(p.nome)}</option>`).join('')}</optgroup>`;
+  renderSalvo();renderEq();renderCuComp();renderCuIns();paintCus();renderCmp()}
+function paintCus(){const R=calcCus();paintEq(R);clearTimeout(window._cmpT);window._cmpT=setTimeout(renderCmp,500);
+  [...R.F,...R.P].forEach(r=>{const id=r.p.id,q=s=>document.querySelector(`[data-${s}="${CSS.escape(id)}"]`);
+    q('cc').innerHTML=`<b>${brl(r.c.cu)}</b>`;q('cd').innerHTML=r.d?`<span style="color:var(--${r.d>0.0005?'neg':r.d<-0.0005?'pos':'mut'})">${r.d>0?'+':''}${pct(r.d)}</span>`:'<span class="sub">—</span>';
+    q('cm').innerHTML=r.cmv===null?'<span class="sub" style="display:block;text-align:right">—</span>':`<div class="cmvb"><i><span style="width:${Math.min(100,r.cmv*100)}%;background:${cmvCor(r.cmv)}"></span></i><b class="num">${pct(r.cmv)}</b></div>`;
+    q('cl').innerHTML=r.mb===null?'<span class="sub">—</span>':`<span style="color:var(--${r.mb<0?'neg':'pos'})">${brl(r.mb)}</span>`;q('cg').textContent=r.mb===null?'—':pct(r.mb/r.b)});
+  const foot=(id,g,nm)=>{document.querySelector(`#${id} tfoot tr`).innerHTML=`<td>Grupo ${nm}</td><td class="num">${g.n?brl(g.cuMed):'—'}</td><td></td><td class="num">${g.n?brl(g.pvMed):'—'}</td><td class="num">${g.temQ?g.qt.toLocaleString('pt-BR'):'—'}</td><td class="num" style="color:${cmvCor(g.cmv)}">${cmvTxt(g.cmv)}</td><td class="num">${g.n&&g.qt?brl(g.mb/g.qt):'—'}</td><td class="num">${g.rec?pct(g.mb/g.rec):'—'}</td>`};
+  foot('cuTF',R.gF,'Fibra');foot('cuTP',R.gP,'Polietileno');
+  const gbox=(id,g)=>{$(id).innerHTML=!g.n?`<div style="grid-column:1/-1"><span class="sub">Informe o preço médio de venda do mês de cada caixa para ver o CMV do grupo.</span></div>`:
+    `<div><span class="sub">CMV do grupo</span><b style="color:${cmvCor(g.cmv)}">${cmvTxt(g.cmv)}</b></div><div><span class="sub">${g.temQ?'Custo total (CMV)':'Custo médio / caixa'}</span><b>${brl(g.temQ?g.cus:g.cuMed)}</b></div><div><span class="sub">${g.temQ?'Faturamento'+(CP.liq?' líquido':''):'Preço médio'+(CP.liq?' líquido':'')}</span><b>${brl(g.temQ?g.rec:g.rec/g.qt)}</b></div><div><span class="sub">${g.temQ?'Lucro bruto':'Lucro bruto médio / caixa'}</span><b style="color:var(--${g.mb<0?'neg':'pos'})">${brl(g.temQ?g.mb:g.mb/g.qt)}</b></div><div style="grid-column:1/-1;background:none;padding:0"><span class="sub">${g.temQ?`Ponderado pelas quantidades vendidas (${g.qt.toLocaleString('pt-BR')} caixas).`:`Sem quantidades: cada caixa com preço informado pesa igual (${g.n} caixas). Preencha "Qtd vendida" para ponderar pelo mix real.`}</span></div>`};
+  gbox('cuGF',R.gF);gbox('cuGP',R.gP);
+  const brk=(id,g)=>{const tot=Object.values(g.br).reduce((a,b)=>a+b,0);const L=Object.entries(g.br).sort((a,b)=>b[1]-a[1]);
+    $(id).innerHTML=!tot?'<span class="sub">—</span>':L.map(([k,v])=>`<div class="r"><span>${esc(k==='_ext'?'Energia e mão de obra':insNome(k))}</span><div class="b"><span style="width:${v/L[0][1]*100}%"></span></div><span>${pct(v/tot)} · ${brl(v)}</span></div>`).join('')+`<p class="sub" style="margin:4px 0 0">${g.temQ?'Pelas quantidades vendidas.':'Soma de 1 caixa de cada modelo'+(g.n?' com preço informado':'')+'.'}</p>`};
+  brk('cuBrF',R.gF);brk('cuBrP',R.gP);
+  const t=R.tot,k=(l,v,s,c)=>`<div class="kpi"><span class="sub">${l}</span><b${c?` style="color:${c}"`:''}>${v}</b>${s?`<span class="sub">${s}</span>`:''}</div>`;
+  $('cuKpi').innerHTML=k('CMV Fibra',cmvTxt(R.gF.cmv),R.gF.n?`${R.gF.n} caixa(s) com preço`:'sem preço de venda',cmvCor(R.gF.cmv))+k('CMV Polietileno',cmvTxt(R.gP.cmv),R.gP.n?`${R.gP.n} caixa(s) com preço`:'sem preço de venda',cmvCor(R.gP.cmv))+
+    k('CMV geral',cmvTxt(t.cmv),t.temQ?'ponderado pelas quantidades':'informe as quantidades das duas linhas para ponderar',cmvCor(t.cmv))+k(t.temQ?'Lucro bruto do mês':'Mês dos preços',t.temQ?brl(t.mb):ymLbl(CP.mes),t.temQ?`faturamento ${CP.liq?'líquido ':''}${brl(t.rec)}`:'',t.temQ?`var(--${t.mb<0?'neg':'pos'})`:'')}
+function renderCuComp(){const p=[...D.prfv,...D.pe].find(x=>x.id===CP.sel);if(!p)return;const l=D.pe.includes(p)?'PE':'PRFV';const c=custoProd(p,l,CP.mes);
+  const sv=c.salvo;['cuAdd','cuRst','cuAddSel'].forEach(x=>$(x).disabled=!!sv);
+  $('cuComp').innerHTML=(sv?`<caption style="caption-side:top;text-align:left;padding:0 0 8px" class="sub"><b style="color:var(--pos)">✔ Mês salvo:</b> composição e preços congelados. Para editar, exclua o salvamento do mês (ou mude a composição num mês não salvo).</caption>`:'')+`<thead><tr><th>Item</th><th class="num">Qtd / caixa</th><th>Un</th><th class="num">Preço (${ymLbl(CP.mes)})</th><th>Origem do preço</th><th class="num">Total</th><th class="num">% do custo</th><th></th></tr></thead><tbody>`+
+    c.itens.map((i,ix)=>`<tr><td class="n">${esc(i.nm||insNome(i.k))}</td><td>${sv?`<span class="num" style="display:block">${n2(i.q,i.q<1?3:2)}</span>`:`<input data-cq="${ix}" inputmode="decimal" value="${n2(i.q,i.q<1?3:2)}" style="max-width:96px">`}</td><td>${esc(i.un||CP.ins[i.k]?.un||'')}</td><td class="num">${brl(i.pr.p)}</td><td>${critChip(i.pr)}</td><td class="num">${brl(i.t)}</td><td class="num">${c.cu?pct(i.t/c.cu):'—'}</td><td>${sv?'':`<button class="x" data-cx="${ix}" title="Remover item" aria-label="Remover item">×</button>`}</td></tr>`).join('')+
+    (c.ext?`<tr><td class="n">Energia e mão de obra</td><td colspan="4" class="sub">${l==='PE'?'por kg de PE (aba Dados)':'por kg de peso da caixa (aba Dados)'}</td><td class="num">${brl(c.ext)}</td><td class="num">${pct(c.ext/c.cu)}</td><td></td></tr>`:'')+
+    `</tbody><tfoot><tr><td>Custo ${CP.prod?'da caixa':'de matéria-prima'}</td><td colspan="4"></td><td class="num">${brl(c.cu)}</td><td class="num">100%</td><td></td></tr></tfoot>`;
+  const usados=new Set((CP.comp[p.id]||[]).map(x=>x.k));const ins=Object.keys(CP.ins).filter(k=>!usados.has(k));
+  const prs=AG?Object.keys(AG.m).filter(n=>!Object.values(CP.ins).some(i=>i.prod===n)).sort():[];
+  $('cuAddSel').innerHTML=`<option value="">Escolha o item para adicionar…</option><optgroup label="Insumos cadastrados">${ins.map(k=>`<option value="${esc(k)}">${esc(insNome(k))}</option>`).join('')}</optgroup>`+(prs.length?`<optgroup label="Produtos da gestão de compras">${prs.map(n=>`<option value="C:${esc(n)}">${esc(n)}${AG.m[n].div?' · '+esc(AG.m[n].div):''}</option>`).join('')}</optgroup>`:'')}
+const critChip=pr=>pr.crit==='ficha'?'<span class="chip c-warn">ficha</span>':`<span class="chip ${pr.crit==='mês selecionado'?'c-pos':'c-warn'}">${esc(pr.crit)}${pr.per?' · '+ymLbl(pr.per):pr.pl?' · '+esc(pr.pl):''}</span>${pr.n?`<span class="sub"> ${pr.n} lanç.</span>`:''}${pr.ig?`<span class="sub" title="Preço fora da faixa da ficha (ex.: tambor lançado como 1 unidade)"> · ${pr.ig} ignorado(s)</span>`:''}`;
+function renderCuIns(){const uso=k=>[...D.prfv,...D.pe].filter(p=>(CP.comp[p.id]||[]).some(x=>x.k===k)).length;
+  const prs=AG?Object.keys(AG.m).sort():[...new Set(Object.values(CP.ins).map(i=>i.prod).filter(Boolean))].sort();
+  const ks=Object.keys(CP.ins).sort((a,b)=>(a[0]==='P'?0:1)-(b[0]==='P'?0:1)||uso(b)-uso(a));
+  $('cuIns').innerHTML=`<thead><tr><th>Insumo</th><th>Un</th><th>Produto na gestão de compras</th><th class="num">Ficha (R$)</th><th class="num">Preço ${ymLbl(CP.mes)}</th><th>Origem</th><th class="num">Usado em</th><th>Usar compras</th><th></th></tr></thead><tbody>`+
+    ks.map(k=>{const i=CP.ins[k],pr=precoMes(k,CP.mes),fb=fichaBase(k),u=uso(k);
+      return`<tr><td class="n">${esc(i.n)}</td><td><input data-iu="${esc(k)}" value="${esc(i.un||'')}" style="max-width:60px;text-align:left"></td><td><select data-ip="${esc(k)}" style="max-width:260px"><option value="">— sem vínculo (usa a ficha) —</option>${prs.map(n=>`<option${n===i.prod?' selected':''}>${esc(n)}</option>`).join('')}${i.prod&&!prs.includes(i.prod)?`<option selected>${esc(i.prod)}</option>`:''}</select></td><td><input data-if="${esc(k)}" inputmode="decimal" value="${i.ficha!==undefined&&i.ficha!==''?n2(num(i.ficha)):''}" placeholder="${n2(fb)}"></td><td class="num"><b>${brl(pr.p)}</b></td><td>${critChip(pr)}</td><td class="num">${u} cx</td><td><input type="checkbox" data-ic="${esc(k)}" ${i.uc!==false?'checked':''} ${i.prod?'':'disabled'} style="width:22px;min-height:22px"></td><td>${!u&&!/^(PE|F):/.test(k)?`<button class="x" data-id="${esc(k)}" title="Excluir insumo" aria-label="Excluir insumo">×</button>`:''}</td></tr>`}).join('')+`</tbody>`}
+
+/* eventos */
+$('cuMes').onchange=e=>{CP.mes=e.target.value;cpSave();renderCus()};
+$('cuLiq').onchange=e=>{CP.liq=e.target.checked;cpSave();renderCus()};
+$('cuProd').onchange=e=>{CP.prod=e.target.checked;cpSave();renderCus()};
+$('v-cus').addEventListener('input',e=>{const t=e.target,id=t.dataset.vp||t.dataset.vq;if(!id)return;const V=CP.vendas[CP.mes]=CP.vendas[CP.mes]||{};const o=V[id]=V[id]||{};if(t.dataset.vp)o.p=t.value.trim()===''?'':num(t.value);else o.q=t.value.trim()===''?'':num(t.value);if(!o.p&&!o.q)delete V[id];cpSave();paintCus()});
+$('cuProdSel').onchange=e=>{CP.sel=e.target.value;cpSave();renderCuComp()};
+$('cuComp').addEventListener('change',e=>{const ix=e.target.dataset.cq;if(ix===undefined)return;CP.comp[CP.sel][+ix].q=num(e.target.value);cpSave();renderCuComp();renderCuIns();paintCus()});
+$('cuComp').addEventListener('click',e=>{const b=e.target.closest('[data-cx]');if(!b)return;CP.comp[CP.sel].splice(+b.dataset.cx,1);cpSave();renderCuComp();renderCuIns();paintCus()});
+$('cuAdd').onclick=()=>{let k=$('cuAddSel').value;if(!k)return;if(k.startsWith('C:')){const n=k.slice(2);k='C:'+n;if(!CP.ins[k])CP.ins[k]={n:n.charAt(0)+n.slice(1).toLowerCase(),un:String(AG?.m[n]?.un||'un').toLowerCase(),prod:n,uc:true,ficha:''}}
+  (CP.comp[CP.sel]=CP.comp[CP.sel]||[]).push({k,q:1});cpSave();renderCuComp();renderCuIns();paintCus();setTimeout(()=>{const L=document.querySelectorAll('#cuComp [data-cq]');const x=L[L.length-1];if(x){x.focus();x.select()}},0)};
+$('cuRst').onclick=()=>{const p=[...D.prfv,...D.pe].find(x=>x.id===CP.sel);if(!p)return;if(!confirm('Voltar a composição de '+p.nome+' para a da ficha técnica?'))return;CP.comp[p.id]=seedComp(p,D.pe.includes(p)?'PE':'PRFV');cpSave();renderCuComp();renderCuIns();paintCus()};
+$('cuIns').addEventListener('change',e=>{const t=e.target,d=t.dataset;let k;
+  if((k=d.iu))CP.ins[k].un=t.value.trim();else if((k=d.ip)){CP.ins[k].prod=t.value||null;if(t.value)CP.ins[k].uc=true}else if((k=d.if))CP.ins[k].ficha=t.value.trim()===''?'':num(t.value);else if((k=d.ic))CP.ins[k].uc=t.checked;else return;
+  cpSave();renderCuIns();renderCuComp();paintCus()});
+$('cuIns').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;delete CP.ins[b.dataset.id];cpSave();renderCuIns();renderCuComp()});
+$('cuNovo').onclick=()=>{const n=$('cuNovoN').value.trim();if(!n){$('cuNovoN').focus();return}const k='M:'+n;CP.ins[k]={n,un:$('cuNovoU').value.trim()||'un',prod:null,uc:true,ficha:num($('cuNovoP').value)};['cuNovoN','cuNovoU','cuNovoP'].forEach(x=>$(x).value='');cpSave();renderCuIns();renderCuComp()};
+
+
+/* ---------- Salvar custo do mês ---------- */
+const agoraTxt=()=>new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+const extOf=(p,l)=>l==='PE'?num(p.pe)*(num(D.insPE.en)+num(D.insPE.mo)):num(p.peso)*(num(D.fx.en)+num(D.fx.mo));
+const salvoMes=ym=>!!(CP.fech&&CP.fech[ym]);
+function salvarMes(){const ym=CP.mes;const S={em:agoraTxt(),P:{}};
+  [...D.prfv.map(p=>[p,'PRFV']),...D.pe.map(p=>[p,'PE'])].forEach(([p,l])=>{const c=custoProdLive(p,l,ym);
+    S.P[p.id]={nome:p.nome,l,mp:c.mp,ext:extOf(p,l),itens:c.itens.map(i=>({k:i.k,n:insNome(i.k),un:CP.ins[i.k]?.un||'',q:i.q,p:i.pr.p,crit:i.pr.crit,per:i.pr.per||''}))}});
+  CP.fech=CP.fech||{};CP.fech[ym]=S;cpSave();renderCus();$('cuMsg').textContent='Custo de '+ymLbl(ym)+' salvo.'}
+function renderSalvo(){const ym=CP.mes,S=CP.fech?.[ym];const n=Object.keys(CP.fech||{}).length;
+  $('cuSalvo').innerHTML=S?`<div><b style="color:var(--pos)">✔ Custo de ${ymLbl(ym)} salvo em ${esc(S.em)}</b><br><span class="sub">Custos congelados com a composição e os preços do dia do salvamento. Os preços de venda continuam editáveis.</span></div><div class="acts"><button type="button" id="cuSalvar">Atualizar salvamento</button><button type="button" id="cuDesalvar">Excluir salvamento</button></div>`
+    :`<div><b>Custo de ${ymLbl(ym)} ainda não salvo</b><br><span class="sub">Calculado agora com a composição atual e as compras do mês. ${n?n+' mês(es) salvo(s).':''}</span></div><div class="acts"><button class="btn-p" type="button" id="cuSalvar">Salvar custo deste mês</button></div>`;
+  $('cuSalvar').onclick=()=>{if(S&&!confirm('Substituir o custo salvo de '+ymLbl(ym)+' pela composição e preços atuais?'))return;salvarMes()};
+  if(S)$('cuDesalvar').onclick=()=>{if(!confirm('Excluir o custo salvo de '+ymLbl(ym)+'? O mês volta a ser calculado com a composição atual.'))return;delete CP.fech[ym];cpSave();renderCus()}}
+
+/* ---------- Ponto de equilíbrio ---------- */
+function eqOf(ym){CP.eq=CP.eq||{};if(!CP.eq[ym]){const ant=Object.keys(CP.eq).filter(m=>m<ym).sort().pop()||Object.keys(CP.eq).sort().pop();CP.eq[ym]=ant?{...CP.eq[ant]}:{fixF:'',fixP:'',frF:0,frP:0}}return CP.eq[ym]}
+function eqDiv(R,l){const L=l==='PRFV'?R.F:R.P;const E=eqOf(R.ym);const fix=num(l==='PRFV'?E.fixF:E.fixP),fr=num(l==='PRFV'?E.frF:E.frP)/100;
+  const imp=impPct(l),com=num(D.comDef[l])/100,vp=imp+com+fr;
+  const rows=L.filter(r=>r.pv>0).map(r=>{const mc=r.pv*(1-vp)-r.c.cu;return{r,mc,mcp:mc/r.pv,qpe:mc>0&&fix>0?fix/mc:null}});
+  const temQ=rows.some(x=>x.r.q>0);const W=temQ?rows.filter(x=>x.r.q>0):rows;const w=x=>temQ?x.r.q:1;
+  const fat=W.reduce((a,x)=>a+x.r.pv*w(x),0),mcT=W.reduce((a,x)=>a+x.mc*w(x),0),qt=W.reduce((a,x)=>a+w(x),0);
+  const ind=fat?mcT/fat:0,peFat=ind>0&&fix>0?fix/ind:null,peQ=qt&&mcT>0&&fix>0?fix/(mcT/qt):null;
+  return{l,fix,fr,imp,com,vp,rows,temQ,fat,mcT,qt,ind,peFat,peQ,res:temQ?mcT-fix:null,seg:temQ&&peFat!==null&&fat?(fat-peFat)/fat:null}}
+function renderEq(){const E=eqOf(CP.mes);const box=(l,nm,fk,rk)=>`<div class="eqb"><h4>${nm}</h4><div class="grid" style="grid-template-columns:1fr 1fr;gap:10px"><label><span class="lbl">Custos fixos do mês (R$)</span><input data-eq="${fk}" inputmode="decimal" value="${E[fk]!==''&&E[fk]!==undefined?n2(num(E[fk])):''}" placeholder="0,00"></label><label><span class="lbl">Frete médio (% da venda)</span><input data-eq="${rk}" inputmode="decimal" value="${n2(num(E[rk]),1)}"></label></div><div class="kv" id="eqR${l}" style="margin-top:10px"></div></div>`;
+  $('cuEq').innerHTML=box('PRFV','Fibra de vidro','fixF','frF')+box('PE','Polietileno','fixP','frP');}
+function paintEq(R){const G=[eqDiv(R,'PRFV'),eqDiv(R,'PE')];
+  G.forEach(g=>{const kv=(a,b,c)=>`<span>${a}</span><b class="num"${c?` style="color:${c}"`:''}>${b}</b>`;
+    $('eqR'+g.l).innerHTML=!g.rows.length?'<span class="sub" style="grid-column:1/-1">Informe os preços de venda das caixas para calcular.</span>':
+      kv('Custos variáveis de venda',`${pct(g.vp)} <span class="sub">(impostos ${pct(g.imp)} + comissão ${pct(g.com)} + frete ${pct(g.fr)})</span>`)+
+      kv('Margem de contribuição média / caixa',brl(g.qt?g.mcT/g.qt:0),g.mcT<0?'var(--neg)':'')+kv('Índice de margem de contribuição',pct(g.ind),g.ind<0?'var(--neg)':'')+
+      (g.fix?kv('Ponto de equilíbrio — faturamento',g.peFat===null?'não atinge':brl(g.peFat),'var(--navy)')+kv('Ponto de equilíbrio — caixas (mix '+(g.temQ?'vendido':'igual')+')',g.peQ===null?'não atinge':Math.ceil(g.peQ).toLocaleString('pt-BR')+' cx','var(--navy)'):'<span class="sub" style="grid-column:1/-1">Informe os custos fixos do mês para ver o ponto de equilíbrio.</span>')+
+      (g.temQ&&g.fix?kv('Faturamento do mês',brl(g.fat))+kv('Resultado operacional (MC − fixos)',brl(g.res),`var(--${g.res<0?'neg':'pos'})`)+kv('Margem de segurança',g.seg===null?'—':pct(g.seg),g.seg!==null&&g.seg<0?'var(--neg)':'var(--pos)'):'')});
+  const fT=G[0].fix+G[1].fix,fat=G[0].fat+G[1].fat,mc=G[0].mcT+G[1].mcT,ind=fat?mc/fat:0;const tq=G[0].temQ&&G[1].temQ;
+  const lin=G.flatMap(g=>g.rows.map(x=>`<tr><td class="n">${esc(curto(x.r.p.nome))}</td><td class="num">${brl(x.r.pv)}</td><td class="num">${brl(x.r.c.cu)}</td><td class="num" style="color:var(--${x.mc<0?'neg':'ink'})">${brl(x.mc)}</td><td class="num">${pct(x.mcp)}</td><td class="num">${x.qpe===null?(g.fix?'não atinge':'—'):Math.ceil(x.qpe).toLocaleString('pt-BR')+' cx'}</td></tr>`)).join('');
+  $('cuEqT').innerHTML=(fT&&mc>0?`<div class="cu-grp" style="margin-top:14px"><div><span class="sub">Custos fixos total</span><b>${brl(fT)}</b></div><div><span class="sub">Ponto de equilíbrio geral</span><b>${brl(fT/ind)}</b></div>${tq?`<div><span class="sub">Faturamento do mês</span><b>${brl(fat)}</b></div><div><span class="sub">Resultado operacional</span><b style="color:var(--${mc-fT<0?'neg':'pos'})">${brl(mc-fT)}</b></div>`:''}</div>`:'')+
+    (lin?`<details style="margin-top:8px"><summary>Margem de contribuição por caixa</summary><div class="scroll"><table class="dt cu"><thead><tr><th>Caixa</th><th class="num">Preço venda</th><th class="num">Custo</th><th class="num">MC / un</th><th class="num">MC %</th><th class="num">Caixas p/ cobrir o fixo só com este modelo</th></tr></thead><tbody>${lin}</tbody></table></div></details>`:'');
+  return G}
+$('cuEq').addEventListener('input',e=>{const k=e.target.dataset.eq;if(!k)return;eqOf(CP.mes)[k]=e.target.value.trim()===''?'':num(e.target.value);cpSave();paintEq(calcCus())});
+
+/* ---------- Comparativo mensal ---------- */
+function cmpMeses(){const all=cuMeses().slice().sort();CP.cmp=CP.cmp||{};let ate=CP.cmp.ate&&all.includes(CP.cmp.ate)?CP.cmp.ate:CP.mes;let de=CP.cmp.de&&all.includes(CP.cmp.de)?CP.cmp.de:all[Math.max(0,all.indexOf(ate)-5)];if(de>ate)[de,ate]=[ate,de];return{all,de,ate,L:all.filter(m=>m>=de&&m<=ate)}}
+function prIns(k,ym){const S=CP.fech?.[ym];if(S)for(const id in S.P){const i=S.P[id].itens.find(x=>x.k===k);if(i)return i.p}return precoMes(k,ym).p}
+function dadosCmp(){const {L}=cmpMeses();const R=L.map(m=>calcCus(m));
+  const lin=(arr,g)=>arr.map(p=>({nome:curto(p.nome),v:R.map(r=>(g==='F'?r.F:r.P).find(x=>x.p.id===p.id).c.cu)}));
+  const med=(g)=>R.map(r=>{const A=g==='F'?r.F:r.P;return A.reduce((a,x)=>a+x.c.cu,0)/Math.max(1,A.length)});
+  const ks=[...new Set([...D.prfv,...D.pe].flatMap(p=>(CP.comp[p.id]||[]).map(x=>x.k)))];
+  return{L,R,F:lin(D.prfv,'F'),P:lin(D.pe,'P'),mF:med('F'),mP:med('P'),cF:R.map(r=>r.gF.cmv),cP:R.map(r=>r.gP.cmv),ins:ks.map(k=>({nome:insNome(k),un:CP.ins[k]?.un||'',v:L.map(m=>prIns(k,m))}))}}
+const varP=v=>{const a=v[0],b=v[v.length-1];return a?b/a-1:0};
+function renderCmp(){const {all,de,ate}=cmpMeses();const o=s=>all.slice().reverse().map(m=>`<option value="${m}"${m===s?' selected':''}>${ymLbl(m)}</option>`).join('');$('cmpDe').innerHTML=o(de);$('cmpAte').innerHTML=o(ate);
+  const C=dadosCmp();const hd=`<thead><tr><th></th>${C.L.map(m=>`<th class="num">${ymLbl(m)}${salvoMes(m)?' <span title="custo salvo" style="color:var(--pos)">✔</span>':''}</th>`).join('')}<th class="num">Var. período</th></tr></thead>`;
+  const cel=(v,i,arr,f=brl)=>{const d=i&&arr[i-1]?v/arr[i-1]-1:0;return`<td class="num"${Math.abs(d)>0.005?` style="color:var(--${d>0?'neg':'pos'})" title="${d>0?'+':''}${pct(d)} vs mês anterior"`:''}>${f(v)}</td>`};
+  const vt=v=>{const d=varP(v);return`<td class="num"><b style="color:var(--${d>0.005?'neg':d<-0.005?'pos':'mut'})">${d>0?'+':''}${pct(d)}</b></td>`};
+  const row=(n,v,cls='')=>`<tr${cls?` class="${cls}"`:''}><td class="n">${esc(n)}</td>${v.map((x,i)=>cel(x,i,v)).join('')}${vt(v)}</tr>`;
+  const cm=(n,v)=>`<tr class="gr"><td class="n">${n}</td>${v.map(x=>`<td class="num" style="color:${cmvCor(x)}">${cmvTxt(x)}</td>`).join('')}<td></td></tr>`;
+  $('cmpT').innerHTML=hd+`<tbody><tr class="sec"><td colspan="${C.L.length+2}">Fibra de vidro — custo por caixa</td></tr>`+C.F.map(x=>row(x.nome,x.v)).join('')+row('Custo médio das caixas Fibra',C.mF,'gr')+cm('CMV % do grupo Fibra',C.cF)+
+    `<tr class="sec"><td colspan="${C.L.length+2}">Polietileno — custo por caixa</td></tr>`+C.P.map(x=>row(x.nome,x.v)).join('')+row('Custo médio das caixas PE',C.mP,'gr')+cm('CMV % do grupo Polietileno',C.cP)+`</tbody>`;
+  $('cmpI').innerHTML=hd+`<tbody>`+C.ins.map(x=>row(x.nome+(x.un?' ('+x.un+')':''),x.v)).join('')+`</tbody>`}
+$('cmpDe').onchange=e=>{CP.cmp={...CP.cmp,de:e.target.value};cpSave();renderCmp()};
+$('cmpAte').onchange=e=>{CP.cmp={...CP.cmp,ate:e.target.value};cpSave();renderCmp()};
+const pdfCab=(doc,W,tit,sub)=>{const navy=[56,63,133];doc.setFillColor(...navy);doc.rect(0,0,W,30,'F');try{doc.addImage(LOGO,'JPEG',12,7,74,16)}catch(e){}
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(tit,W-12,14,{align:'right'});doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(sub,W-12,21,{align:'right'})};
+const pdfRod=(doc,W,H,t)=>{const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(100,100,120);doc.setDrawColor(56,63,133);doc.line(12,H-10,W-12,H-10);doc.text('MultCaixa · JL Indústria de Plásticos · Feira de Santana - BA',12,H-5);doc.text(`${t} · ${i}/${n}`,W-12,H-5,{align:'right'})}};
+$('cmpPdf').onclick=async()=>{const msg=$('cmpMsg');if(!window.jspdf){msg.textContent='Carregando gerador de PDF… tente de novo em alguns segundos.';return}
+  const C=dadosCmp();if(C.L.length<2){msg.textContent='Escolha pelo menos 2 meses.';return}
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',orientation:'landscape'});const W=297,H=210;const navy=[56,63,133];
+  const sub=`${ymLbl(C.L[0])} a ${ymLbl(C.L.at(-1))}  ·  ${new Date().toLocaleString('pt-BR')}`;const cab=()=>pdfCab(doc,W,'COMPARATIVO DE CUSTOS POR MÊS',sub);cab();
+  const head=[['',...C.L.map(m=>ymLbl(m)+(salvoMes(m)?' *':'')),'Var. período']];const fs=C.L.length>9?7:8;
+  const vtx=v=>{const d=varP(v);return(d>0?'+':'')+pct(d)};
+  const body=[[{content:'Fibra de vidro — custo por caixa',colSpan:C.L.length+2,styles:{fillColor:[232,234,246],fontStyle:'bold'}}],...C.F.map(x=>[x.nome,...x.v.map(brl),vtx(x.v)]),['Custo médio Fibra',...C.mF.map(brl),vtx(C.mF)],['CMV % grupo Fibra',...C.cF.map(cmvTxt),''],
+    [{content:'Polietileno — custo por caixa',colSpan:C.L.length+2,styles:{fillColor:[232,234,246],fontStyle:'bold'}}],...C.P.map(x=>[x.nome,...x.v.map(brl),vtx(x.v)]),['Custo médio PE',...C.mP.map(brl),vtx(C.mP)],['CMV % grupo PE',...C.cP.map(cmvTxt),'']];
+  const st={didDrawPage:()=>{if(doc.internal.getCurrentPageInfo().pageNumber>1)cab()},margin:{left:10,right:10,top:36,bottom:14},styles:{fontSize:fs,cellPadding:1.4,halign:'right'},headStyles:{fillColor:navy,halign:'right'},columnStyles:{0:{halign:'left',cellWidth:44}},
+    didParseCell:d=>{if(d.section==='head'&&d.column.index===0)d.cell.styles.halign='left';const t=String(d.cell.raw?.content??d.cell.raw??'');if(d.section==='body'&&/^(Custo médio|CMV %)/.test(String(d.row.raw[0]))){d.cell.styles.fontStyle='bold';d.cell.styles.fillColor=[250,243,220]}if(d.section==='body'&&d.column.index===C.L.length+1&&/^[+-]?\d/.test(t)){d.cell.styles.textColor=t.startsWith('+')&&t!=='+0,0%'?[198,40,40]:t.startsWith('-')?[14,122,69]:[90,95,128];d.cell.styles.fontStyle='bold'}}};
+  doc.autoTable({startY:36,head,body,...st});let y=doc.lastAutoTable.finalY+6;
+  doc.setFontSize(8);doc.setTextColor(90,95,128);doc.text(`* custo salvo (congelado). Demais meses calculados com a composição atual e as compras de cada mês. Custo = ${CP.prod?'matéria-prima + energia e mão de obra':'só matéria-prima'}. Var. período = último mês ÷ primeiro mês.`,10,y);y+=6;
+  if(y>150){doc.addPage();cab();y=38}doc.setTextColor(30,30,50);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Preço dos insumos por mês',10,y);
+  doc.autoTable({startY:y+3,head,body:C.ins.map(x=>[x.nome+(x.un?' ('+x.un+')':''),...x.v.map(brl),vtx(x.v)]),...st});
+  pdfRod(doc,W,H,'Comparativo de custos');const nome=`Comparativo_Custos_${C.L[0]}_a_${C.L.at(-1)}.pdf`;const r=await saveFile(nome,doc.output('blob'),()=>doc.save(nome));
+  msg.textContent=r==='ok'?'Relatório comparativo gerado.':r==='cancel'?'Download cancelado.':'Não foi possível baixar aqui.'};
+
+/* relatório PDF */
+$('cuPdf').onclick=async()=>{const msg=$('cuMsg');
+  if(!window.jspdf){msg.textContent='Carregando gerador de PDF… tente de novo em alguns segundos.';return}
+  const R=calcCus();const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const W=210;const navy=[56,63,133];
+  const cab=()=>{doc.setFillColor(...navy);doc.rect(0,0,W,30,'F');try{doc.addImage(LOGO,'JPEG',12,7,74,16)}catch(e){}
+    doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('CUSTO DO PRODUTO E CMV',W-12,14,{align:'right'});
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(`Preços de compra de ${ymLbl(R.ym)}  ·  ${new Date().toLocaleString('pt-BR')}`,W-12,21,{align:'right'});if(salvoMes(R.ym))doc.text('Custo salvo em '+CP.fech[R.ym].em,W-12,26,{align:'right'})};
+  cab();
+  const box=(x,l,v,c)=>{doc.setFillColor(244,245,250);doc.roundedRect(x,36,58,20,2,2,'F');doc.setTextColor(90,95,128);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(l,x+4,42);doc.setTextColor(...c);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text(v,x+4,51)};
+  const cc=v=>v===null?[90,95,128]:v>=0.75?[198,40,40]:v>=0.55?[178,106,0]:[14,122,69];
+  box(12,'CMV Fibra',cmvTxt(R.gF.cmv),cc(R.gF.cmv));box(76,'CMV Polietileno',cmvTxt(R.gP.cmv),cc(R.gP.cmv));box(140,R.tot.temQ?'CMV geral (ponderado)':'CMV geral',cmvTxt(R.tot.cmv),cc(R.tot.cmv));
+  let y=63;doc.setTextColor(90,95,128);doc.setFont('helvetica','normal');doc.setFontSize(8);
+  doc.text(doc.splitTextToSize(`Custo = ${CP.prod?'matéria-prima + energia e mão de obra':'só matéria-prima'} pela composição de cada caixa, com preço médio de compra de ${ymLbl(R.ym)} (sem compra no mês: mês anterior; depois 2 meses antes; senão a ficha técnica). CMV % = custo ÷ preço médio de venda${CP.liq?' líquido de impostos':''}.${AG?' Gestão de compras gerada em '+AG.gerado_em+'.':''}`,W-24),12,y);y+=10;
+  const sec=(tit,L,g,nm)=>{if(y>230){doc.addPage();cab();y=38}doc.setTextColor(30,30,50);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(tit,12,y);
+    doc.autoTable({startY:y+3,margin:{left:12,right:12,top:36},head:[['Caixa','Custo / un','vs mês ant.','Preço venda','Qtd','CMV %','Lucro bruto/un','Margem']],
+      body:L.map(r=>[curto(r.p.nome),brl(r.c.cu),r.d?(r.d>0?'+':'')+pct(r.d):'—',r.pv?brl(r.pv):'—',r.q?r.q.toLocaleString('pt-BR'):'—',cmvTxt(r.cmv),r.mb===null?'—':brl(r.mb),r.mb===null?'—':pct(r.mb/r.b)]),
+      foot:[[`Grupo ${nm}`,g.n?brl(g.cuMed):'—','',g.n?brl(g.pvMed):'—',g.temQ?g.qt.toLocaleString('pt-BR'):'—',cmvTxt(g.cmv),g.n&&g.qt?brl(g.mb/g.qt):'—',g.rec?pct(g.mb/g.rec):'—']],
+      didDrawPage:()=>{if(doc.internal.getCurrentPageInfo().pageNumber>1)cab()},styles:{fontSize:8.5,cellPadding:1.8},headStyles:{fillColor:navy},footStyles:{fillColor:[250,243,220],textColor:[20,20,50],fontStyle:'bold'},columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'},6:{halign:'right'},7:{halign:'right'}},
+      didParseCell:d=>{if(d.section!=='body'&&d.column.index>0)d.cell.styles.halign='right';if(d.section==='body'&&d.column.index===5){const r=L[d.row.index];if(r&&r.cmv!==null){d.cell.styles.textColor=cc(r.cmv);d.cell.styles.fontStyle='bold'}}}});
+    y=doc.lastAutoTable.finalY+4;doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(90,95,128);
+    doc.text(g.temQ?`Ponderado pelas quantidades vendidas: CMV ${brl(g.cus)} · faturamento${CP.liq?' líquido':''} ${brl(g.rec)} · lucro bruto ${brl(g.mb)}.`:g.n?'Sem quantidades: cada caixa com preço informado pesa igual.':'Sem preço de venda informado.',12,y+2);y+=10};
+  sec('Fibra de vidro',R.F,R.gF,'Fibra');sec('Polietileno',R.P,R.gP,'Polietileno');
+  {const G=[eqDiv(R,'PRFV'),eqDiv(R,'PE')];if(G.some(g=>g.fix&&g.rows.length)){if(y>215){doc.addPage();cab();y=38}doc.setTextColor(30,30,50);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Ponto de equilíbrio',12,y);
+    const cx=v=>v===null?'não atinge':Math.ceil(v).toLocaleString('pt-BR')+' cx',ff=(g,f)=>g.rows.length?f(g):'—';
+    doc.autoTable({startY:y+3,margin:{left:12,right:12,top:36},head:[['','Fibra de vidro','Polietileno']],body:[['Custos fixos do mês',...G.map(g=>brl(g.fix))],['Custos variáveis de venda (impostos + comissão + frete)',...G.map(g=>pct(g.vp))],['Margem de contribuição média / caixa',...G.map(g=>ff(g,g=>brl(g.qt?g.mcT/g.qt:0)))],['Índice de margem de contribuição',...G.map(g=>ff(g,g=>pct(g.ind)))],['Ponto de equilíbrio — faturamento',...G.map(g=>ff(g,g=>g.peFat===null?'não atinge':brl(g.peFat)))],['Ponto de equilíbrio — caixas',...G.map(g=>ff(g,g=>cx(g.peQ)))],...(G.every(g=>g.temQ)?[['Faturamento do mês',...G.map(g=>brl(g.fat))],['Resultado operacional (MC - fixos)',...G.map(g=>brl(g.res))],['Margem de segurança',...G.map(g=>g.seg===null?'—':pct(g.seg))]]:[])],
+      didDrawPage:()=>{if(doc.internal.getCurrentPageInfo().pageNumber>1)cab()},styles:{fontSize:8.5,cellPadding:1.8},headStyles:{fillColor:navy},columnStyles:{1:{halign:'right'},2:{halign:'right'}},didParseCell:d=>{if(d.section==='head'&&d.column.index>0)d.cell.styles.halign='right';if(d.section==='body'&&/Ponto de equilíbrio|Resultado/.test(d.row.raw[0]))d.cell.styles.fontStyle='bold'}});
+    y=doc.lastAutoTable.finalY+8}}
+  const ks=[...new Set([...D.prfv,...D.pe].flatMap(p=>(CP.comp[p.id]||[]).map(x=>x.k)))];
+  if(y>220){doc.addPage();cab();y=38}doc.setTextColor(30,30,50);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(`Preços dos insumos usados (${ymLbl(R.ym)})`,12,y);
+  doc.autoTable({startY:y+3,margin:{left:12,right:12,top:36},head:[['Insumo','Un','Produto na gestão de compras','Preço','Origem']],body:ks.map(k=>{const pr=precoMes(k,R.ym);return[insNome(k),CP.ins[k]?.un||'',CP.ins[k]?.prod||'—',brl(pr.p),pr.crit==='ficha'?'ficha técnica':pr.crit+(pr.per?' ('+ymLbl(pr.per)+')':'')]}),
+    didDrawPage:()=>{if(doc.internal.getCurrentPageInfo().pageNumber>1)cab()},styles:{fontSize:8,cellPadding:1.6},headStyles:{fillColor:navy},columnStyles:{3:{halign:'right'}}});
+  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(100,100,120);doc.setDrawColor(...navy);doc.line(12,287,W-12,287);doc.text('MultCaixa · JL Indústria de Plásticos · Feira de Santana - BA',12,292);doc.text(`Custo do produto · ${i}/${n}`,W-12,292,{align:'right'})}
+  const nome=`Custo_Produto_CMV_${R.ym}.pdf`;const r=await saveFile(nome,doc.output('blob'),()=>doc.save(nome));
+  msg.textContent=r==='ok'?'Relatório gerado.':r==='cancel'?'Download cancelado.':'Não foi possível baixar aqui.'};
+
 updIns();
 fillAdd();fillP();renderItens();renderBon();paint();renderDados();ghFill();buscaPublicado();
 }
