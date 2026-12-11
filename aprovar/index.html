@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>MultCaixa · Aprovação de compra</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef1f6;color:#1b2430;font:15px/1.5 "Segoe UI",Arial,sans-serif}
+.wrap{max-width:760px;margin:18px auto;padding:0 12px}
+.hd{background:#1d2162;color:#fff;padding:14px 18px;border-radius:10px 10px 0 0;font-weight:700;font-size:17px}
+.hd small{display:block;font-weight:400;color:#cfd6ff;font-size:12px}
+.bx{background:#fff;border:1px solid #dfe4ea;border-top:0;padding:16px 18px;border-radius:0 0 10px 10px}
+.tabs{display:flex;gap:8px;margin:14px 0 10px}
+.tabs button{flex:1;border:2px solid #dfe4ea;background:#fff;border-radius:8px;padding:10px;font-size:15px;font-weight:700;cursor:pointer;color:#1b2430}
+.tabs button.on.ap{border-color:#17703d;background:#e8f6ee;color:#17703d}
+.tabs button.on.rp{border-color:#a3272c;background:#fdecea;color:#a3272c}
+label{display:block;font-size:13px;color:#6b7686;margin:8px 0 3px}
+input,textarea{width:100%;padding:10px;font-size:16px;border:1px solid #c9cfdb;border-radius:8px;font-family:inherit}
+.go{margin-top:14px;width:100%;border:0;border-radius:8px;padding:14px;font-size:17px;font-weight:700;color:#fff;cursor:pointer}
+.go.ap{background:#17703d}.go.rp{background:#a3272c}.go:disabled{opacity:.6;cursor:wait}
+.msg{padding:12px 14px;border-radius:8px;margin-top:10px}
+.ok{background:#e8f6ee;color:#17703d}.er{background:#fdecea;color:#a3272c}.inf{background:#f4f6fb;color:#1b2430}
+.big{font-size:20px;font-weight:700}
+.load{color:#6b7686}
+table{max-width:100%}
+.card{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd">MultCaixa · Aprovação de compra<small>Setor de Compras</small></div>
+  <div class="bx" id="bx"><div class="load">Carregando a solicitação…</div></div>
+</div>
+<script>
+{
+const API="https://script.google.com/macros/s/AKfycbx76nzzdA6K7DJ47ywHUFygNQ6TRk81w3ZqSW8AYqvDYpX8gAhpMpQoPBFuC2A92hgFTA/exec";
+const P=new URLSearchParams(location.search),bx=document.getElementById("bx");
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const br=d=>d?String(d).slice(8,10)+"/"+String(d).slice(5,7)+"/"+String(d).slice(0,4)+" "+String(d).slice(11,16):"";
+let acao=P.get("acao")==="reprovar"?"reprovar":"aprovar";
+function q(extra){const u=new URLSearchParams({id:P.get("id")||"",r:P.get("r")||"0",t:P.get("t")||"",colab:P.get("colab")||"",...extra});return API+"?"+u.toString()}
+function decidido(ja){const ap=ja.a==="aprovar";return '<div class="msg '+(ap?"ok":"er")+'"><div class="big">'+(ap?"✅ Compra aprovada":"✖ Compra reprovada")+'</div>por '+esc(ja.por)+' em '+esc(br(ja.em))+(ja.mot?'<br>Motivo: '+esc(ja.mot):'')+'</div><p style="color:#6b7686;font-size:13px">O sistema de compras recebe a decisão sozinho na próxima sincronização (até 3 minutos com o sistema aberto)'+(ap?' e a solicitação vira pedido.':' e a solicitação volta para cotação com o motivo.')+'</p>'}
+function tela(info){
+  const pre=localStorage.getItem("mc_ap_por")||"Eng° Fabrício Mendes";
+  bx.innerHTML='<div class="card">'+(info.html||'<div class="inf msg">Solicitação '+esc(P.get("id"))+'</div>')+'</div>'
+   +'<div class="tabs"><button type="button" data-a="aprovar" class="ap">✅ Aprovar</button><button type="button" data-a="reprovar" class="rp">✖ Reprovar</button></div>'
+   +'<label for="por">Decidido por</label><input id="por" value="'+esc(pre)+'">'
+   +'<div id="motw"><label for="mot">Motivo da reprovação (vai para o assistente)</label><textarea id="mot" rows="3" placeholder="Ex.: negociar preço com o fornecedor X, comprar só metade..."></textarea></div>'
+   +'<button type="button" class="go" id="go"></button><div id="st"></div>';
+  const pinta=()=>{bx.querySelectorAll("[data-a]").forEach(b=>b.classList.toggle("on",b.dataset.a===acao));document.getElementById("motw").style.display=acao==="reprovar"?"":"none";const g=document.getElementById("go");g.className="go "+(acao==="aprovar"?"ap":"rp");g.textContent=acao==="aprovar"?"✅ Confirmar aprovação":"✖ Confirmar reprovação"};
+  bx.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{acao=b.dataset.a;pinta()});pinta();
+  document.getElementById("go").onclick=async function(){
+    const por=document.getElementById("por").value.trim(),mot=document.getElementById("mot").value.trim(),st=document.getElementById("st");
+    if(acao==="reprovar"&&!mot){st.innerHTML='<div class="msg er">Informe o motivo da reprovação.</div>';return}
+    this.disabled=true;st.innerHTML='<div class="msg inf">Registrando…</div>';
+    try{localStorage.setItem("mc_ap_por",por)}catch(e){}
+    try{const j=await (await fetch(q({acao:"ap_decidir",a:acao,por:por,mot:mot}))).json();
+      if(!j.ok)throw new Error(j.erro||"erro");bx.innerHTML=(info.html?'<div class="card">'+info.html+'</div>':'')+decidido(j.ja||{a:acao,por:por,mot:mot,em:""})}
+    catch(e){this.disabled=false;st.innerHTML='<div class="msg er">Não foi possível registrar: '+esc(e.message||e)+'</div>'}};
+}
+(async()=>{
+  if(!P.get("id")||!P.get("t")){bx.innerHTML='<div class="msg er">Link incompleto. Abra pelo botão do e-mail.</div>';return}
+  try{const j=await (await fetch(q({acao:"ap_info"}))).json();
+    if(!j.ok){bx.innerHTML='<div class="msg er">'+esc(j.erro||"Link inválido.")+'</div>';return}
+    if(j.ja){bx.innerHTML=(j.html?'<div class="card">'+j.html+'</div>':'')+decidido(j.ja);return}
+    if(j.status&&j.status!=="apr"){bx.innerHTML=(j.html?'<div class="card">'+j.html+'</div>':'')+'<div class="msg inf">Esta solicitação não está mais aguardando aprovação.</div>';return}
+    tela(j)}
+  catch(e){bx.innerHTML='<div class="msg er">Sem conexão com o Google. Tente de novo em instantes.</div>'}
+})();
+}
+</script>
+</body>
+</html>
