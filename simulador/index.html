@@ -1121,13 +1121,15 @@ const salvoMes=ym=>!!(CP.fech&&CP.fech[ym]);
 function snapMes(ym,em){const S={em:em||agoraTxt(),v:2,P:{}};
   [...D.prfv.map(p=>[p,'PRFV']),...D.pe.map(p=>[p,'PE'])].forEach(([p,l])=>{const c=custoProdLive(p,l,ym);
     S.P[p.id]={nome:p.nome,l,mp:c.mp,en:c.en,mo:c.mo,itens:c.itens.map(i=>({k:i.k,n:insNome(i.k),un:CP.ins[i.k]?.un||'',q:i.q,p:i.pr.p,t:i.t,crit:i.pr.crit,per:i.pr.per||''}))}});return S}
-function migraSalvos(){if(!AG||!CP.fech)return 0;let n=0;Object.keys(CP.fech).forEach(ym=>{const S=CP.fech[ym];if(S&&S.v!==2){CP.fech[ym]=snapMes(ym,agoraTxt());CP.fech[ym].refeito=S.em;n++}});if(n)cpSave();return n}
+const snapVelho=S=>!S||S.v!==2||Object.values(S.P||{}).some(x=>x.l==='PRFV'&&(CP.comp[Object.keys(S.P).find(k=>S.P[k]===x)]||[]).some(c=>c.k==='X:outros')&&!x.itens.some(i=>i.k==='X:outros'));
+function migraSalvos(force){if(!CP.fech||(!AG&&!force))return 0;let n=0;Object.keys(CP.fech).forEach(ym=>{const S=CP.fech[ym];if(force||snapVelho(S)){CP.fech[ym]=snapMes(ym,agoraTxt());CP.fech[ym].refeito=S.refeito||S.em;n++}});if(n)cpSave();return n}
 function salvarMes(){const ym=CP.mes;const S=snapMes(ym);
   CP.fech=CP.fech||{};CP.fech[ym]=S;cpSave();renderCus();$('cuMsg').textContent='Custo de '+ymLbl(ym)+' salvo.'}
 function renderSalvo(){const ym=CP.mes,S=CP.fech?.[ym];const n=Object.keys(CP.fech||{}).length;
-  $('cuSalvo').innerHTML=S?`<div><b style="color:var(--pos)">✔ Custo de ${ymLbl(ym)} salvo em ${esc(S.em)}</b>${S.refeito?` <span class="sub">(refeito com a ficha completa; salvo originalmente em ${esc(S.refeito)})</span>`:''}<br><span class="sub">Custos congelados com a composição e os preços do dia do salvamento. Os preços de venda continuam editáveis.</span></div><div class="acts"><button type="button" id="cuSalvar">Atualizar salvamento</button><button type="button" id="cuDesalvar">Excluir salvamento</button></div>`
+  $('cuSalvo').innerHTML=S?`<div><b style="color:var(--pos)">✔ Custo de ${ymLbl(ym)} salvo em ${esc(S.em)}</b>${S.refeito?` <span class="sub">(refeito com a ficha completa; salvo originalmente em ${esc(S.refeito)})</span>`:''}<br><span class="sub">Custos congelados com a composição e os preços do dia do salvamento. Os preços de venda continuam editáveis.</span></div><div class="acts"><button type="button" id="cuSalvar">Atualizar salvamento</button><button type="button" id="cuRefazer">Refazer todos os meses salvos</button><button type="button" id="cuDesalvar">Excluir salvamento</button></div>`
     :`<div><b>Custo de ${ymLbl(ym)} ainda não salvo</b><br><span class="sub">Calculado agora com a composição atual e as compras do mês. ${n?n+' mês(es) salvo(s).':''}</span></div><div class="acts"><button class="btn-p" type="button" id="cuSalvar">Salvar custo deste mês</button></div>`;
   $('cuSalvar').onclick=()=>{if(S&&!confirm('Substituir o custo salvo de '+ymLbl(ym)+' pela composição e preços atuais?'))return;salvarMes()};
+  if(S)$('cuRefazer').onclick=()=>{if(!AG&&!confirm('O histórico de compras não está carregado: os meses serão refeitos com os preços atuais. Continuar?'))return;const n=migraSalvos(true);renderCus();$('cuMsg').textContent=n+' mês(es) salvo(s) refeito(s) com a composição da ficha completa.'};
   if(S)$('cuDesalvar').onclick=()=>{if(!confirm('Excluir o custo salvo de '+ymLbl(ym)+'? O mês volta a ser calculado com a composição atual.'))return;delete CP.fech[ym];cpSave();renderCus()}}
 
 /* ---------- Ponto de equilíbrio ---------- */
