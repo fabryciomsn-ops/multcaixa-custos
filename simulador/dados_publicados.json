@@ -1,6 +1,6 @@
 {
- "versao": "1796841807798",
- "publicado_em": "09/12/2026, 15:43",
+ "versao": "1796958979169",
+ "publicado_em": "11/12/2026, 00:16",
  "dados": {
   "pe": [
    {
@@ -417,11 +417,11 @@
    },
    {
     "n": "Rateamento de Epis",
-    "p": 0.3
+    "p": 0
    },
    {
     "n": "Rateamento de manutenção de molde",
-    "p": 0.4
+    "p": 0
    }
   ],
   "insPE": {
@@ -434,12 +434,12 @@
   "fx": {
    "en": 0.20299785703205642,
    "mo": 0.876650722078698,
-   "outros": 25
+   "outros": 0
   },
   "varPE": [
    {
     "n": "ICMS (débito)",
-    "v": 6.13
+    "v": 0
    },
    {
     "n": "PIS",
@@ -461,7 +461,7 @@
   "varF": [
    {
     "n": "ICMS (débito)",
-    "v": 6.13
+    "v": 0
    },
    {
     "n": "PIS",
@@ -488,7 +488,7 @@
    "PE": "REV22 – 05/12/2026",
    "PRFV": "REV22 – 05/12/2026"
   },
-  "editado": "09/12/2026, 15:42",
+  "editado": "10/12/2026, 15:03",
   "cam": {
    "diesel": 7.25,
    "kml": 3.5,
@@ -644,6 +644,10 @@
    "service": "service_9op29v8",
    "template": "proposta_multcaixa",
    "key": "DsnHlQRWCUa7qttSY"
+  },
+  "tampa": {
+   "pct": 30,
+   "preco": {}
   }
  }
 }
