@@ -1,6 +1,6 @@
 // Service worker da Controladoria (MultCaixa): sempre busca a versão nova quando há internet
 // e usa a cópia guardada (criptografada) quando está sem conexão.
-const CACHE='mc-controladoria-v1';
+const CACHE='mc-controladoria-v2';
 const ARQS=['./','./manifest.webmanifest','./icon-192.png','./icon-512.png','./favicon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ARQS)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('mc-controladoria-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
