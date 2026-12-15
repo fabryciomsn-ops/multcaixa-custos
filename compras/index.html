@@ -4013,8 +4013,14 @@ async function syPush(){clearTimeout(syT);syT=null;syState="☁ enviando…";scI
  try{var r=await fetch(SYU,{method:"POST",body:b}),j=await r.json();if(!j.ok)throw new Error(j.erro);syState="☁ salvo na nuvem às "+nowHM()}
  catch(e){try{await fetch(SYU,{method:"POST",mode:"no-cors",body:b});syState="☁ salvo na nuvem às "+nowHM()}catch(x){syState="⚠ sem conexão — salvo só neste navegador"}}scInd()}
 async function syPull(){try{var r=await fetch(SYU+"?chave="+encodeURIComponent(SYK)+"&t="+Date.now()),j=await r.json();if(!j.ok)return;var mine=0,E=[];
+  /* nomes antigos/duplicados do mesmo colaborador (ex.: Jackson → Jacson Alves): vale o envio mais recente e, por compra, a versão mais nova */
+  var NOMES_EQ={"Jackson":"Jacson Alves"},nmEq=n=>{n=String(n||"").trim();return NOMES_EQ[n]||n},EV={},EI={};
   (j.envios||[]).forEach(x=>{if(!x||!x.perfil)return;var me=nk(x.perfil.nome||"")===nk(PF.nome)&&nk(x.perfil.setor||"")===nk(PF.setor);
-   (x.compras||[]).forEach(c=>{c=cpMig(c);if(me){var l=cpGet(c.id);if(!l){CP.push(c);mine++}else if((c.upd||0)>(l.upd||0)){CP[CP.indexOf(l)]=c;mine++}}else E.push(Object.assign(c,{_who:x.perfil.nome}))})});
+   if(me){(x.compras||[]).forEach(c=>{c=cpMig(c);var l=cpGet(c.id);if(!l){CP.push(c);mine++}else if((c.upd||0)>(l.upd||0)){CP[CP.indexOf(l)]=c;mine++}});return}
+   var nm=nmEq(x.perfil.nome);if(!EV[nm]||String(x.recebido||"")>String(EV[nm].recebido||""))EV[nm]=x;
+   (x.compras||[]).forEach(c=>{c=cpMig(c);var o=EI[c.id];if(!o||(c.upd||0)>(o.c.upd||0))EI[c.id]={c:c,nm:nm,rec:String(x.recebido||"")}})});
+  /* só ficam as compras presentes no envio mais recente de cada colaborador (as apagadas/antigas somem) */
+  Object.keys(EI).forEach(id=>{var o=EI[id],u=EV[o.nm];if(u&&(u.compras||[]).some(c=>c&&c.id===id))E.push(Object.assign(o.c,{_who:o.nm}))});
   EQP=E;var AD=j.aprovacoes||{};EQP.forEach(c=>{var d=AD[c.id+":"+(+c.apN||0)];if(d)c._dec=d.a});if(mine){cpSave0()}syState="☁ sincronizado às "+nowHM();scInd();if(!cpOpen)cpRender()}catch(e){syState="⚠ nuvem indisponível — usando dados deste navegador";scInd()}}
 var cpSave0=cpSave;cpSave=function(){cpSave0();clearTimeout(syT);syT=setTimeout(syPush,3000);syState="☁ alterações a salvar…";scInd()};
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&syT&&navigator.sendBeacon){clearTimeout(syT);syT=null;navigator.sendBeacon(SYU,new Blob([syPay()],{type:"text/plain"}))}});
