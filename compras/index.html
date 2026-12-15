@@ -4203,6 +4203,69 @@ function emBtn(){var r=document.querySelector('#cp-body [data-ca="rfq"]');if(!r|
  (cpDr&&cpDr.forn||[]).forEach(function(f,k){if(!f.envEm||nk(f.emF||"")!==nk(f.f||""))return;var el=$("f-f-"+k);if(el&&!$("cem-e-"+k))el.insertAdjacentHTML("afterend",'<span class="cem-env" id="cem-e-'+k+'" title="'+esc(f.em||"")+'">✉ enviado '+esc(f.envEm)+'</span>')})}
 document.addEventListener("click",function(e){if(e.target.closest("[data-cem]")){e.preventDefault();e.stopPropagation();emAbrir()}},true);
 var _cdtEm=cpDetail;cpDetail=function(){var r=_cdtEm.apply(this,arguments);try{emBtn()}catch(x){}return r};
+
+/* ===== 💬 SOLICITAÇÃO DE COTAÇÃO PELO WHATSAPP (PDF anexado) — mesmo modelo do Simulador de Pedido =====
+   O PDF de cada fornecedor é gerado no Google (mesmo documento do e-mail). Ao clicar em Enviar abre o
+   "Compartilhar" do Windows/celular com o PDF + mensagem (escolha o WhatsApp e o contato). Se o aparelho não
+   permitir compartilhar arquivo, baixa o PDF e abre o WhatsApp do fornecedor com a mensagem (é só anexar). */
+(function(){if(document.getElementById("cwp-css"))return;var s=document.createElement("style");s.id="cwp-css";
+ s.textContent="#cwp-dlg{border:0;border-radius:14px;padding:0;width:min(940px,96vw);max-height:92vh;box-shadow:0 20px 60px rgba(0,0,0,.35);color:inherit;background:var(--card,#fff)}#cwp-dlg::backdrop{background:rgba(10,15,30,.5)}#cwp-dlg .hd{background:#128c4a;color:#fff;padding:14px 18px;font-weight:700;font-size:16px;display:flex;justify-content:space-between;align-items:center}#cwp-dlg .bd{padding:14px 18px;overflow:auto;max-height:calc(92vh - 120px)}#cwp-dlg table{width:100%;border-collapse:collapse}#cwp-dlg td,#cwp-dlg th{padding:6px;border-bottom:1px solid #e3e7ee;text-align:left;font-size:13px;vertical-align:middle}#cwp-dlg input,#cwp-dlg textarea{width:100%;padding:7px 8px;font-size:14px;border:1px solid #c9cfdb;border-radius:6px;box-sizing:border-box;background:transparent;color:inherit}#cwp-dlg label{font-size:12px;color:#6b7686;display:block;margin-bottom:3px}#cwp-dlg .pdf{font-size:11.5px;color:#6b7686;white-space:nowrap}#cwp-dlg .pdf.ok{color:#17703d}#cwp-dlg .pdf.er{color:#a3272c}#cwp-dlg .ft{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 18px;border-top:1px solid #e3e7ee}#cwp-dlg .ft span{flex:1;font-size:12.5px;color:#6b7686}.cwp-env{display:inline-block;font-size:11px;color:#128c4a;margin-left:6px}";
+ document.head.appendChild(s)})();
+var WPC=null,WPF={};
+function wpNum(n){n=String(n||"").replace(/\D/g,"");if(n&&n.length<=11)n="55"+n;return n}
+function wpNome(c,f){return ("Solicitacao_de_Cotacao_"+(c.num||"MultCaixa")+"_"+f).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w-]+/g,"_").slice(0,90)+".pdf"}
+function wpTexto(c,f,ct,due,extra){var I=c.itens.filter(i=>i.d),L=["Olá"+(ct?" "+ct:"")+", tudo bem?","",
+  "Aqui é "+(PF.nome||"o setor de compras")+", "+(window.RFQ_FUNCAO||"Assistente de compras")+" da *MultCaixa*.",
+  "Segue em anexo a *solicitação de cotação Nº "+(c.num||"")+"* ("+I.length+" item(ns)):",""];
+ I.slice(0,15).forEach(i=>L.push("• "+i.q+" "+(i.u||"")+" – "+i.d));if(I.length>15)L.push("• … e mais "+(I.length-15)+" item(ns) no PDF");
+ L.push("","Por favor, nos envie *preço unitário, prazo de entrega, frete e condição de pagamento* até *"+br(due)+"*.");
+ if(extra)L.push("","⚠ "+extra);L.push("","Obrigado!",(PF.nome||"")+" – Compras MultCaixa"+(CFG.tel?" · "+CFG.tel:""));return L.join("\n")}
+function wpDlg(){var d=$("cwp-dlg");if(d)return d;d=document.createElement("dialog");d.id="cwp-dlg";
+ d.innerHTML='<div class="hd"><span>💬 Enviar solicitação de cotação pelo WhatsApp</span><button type="button" data-wp="x" style="background:none;border:0;color:#fff;font-size:20px;cursor:pointer">✕</button></div><div class="bd" data-wp-bd></div><div class="ft"><span data-wp-st></span><button class="btn" data-wp="x">Fechar</button></div>';
+ document.body.appendChild(d);
+ d.addEventListener("click",function(e){var b=e.target.closest("[data-wp]");if(!b)return;var a=b.dataset.wp;if(a==="x")d.close();else if(a==="go")wpEnviar(+b.dataset.k)});
+ d.addEventListener("change",function(e){if(e.target.matches("[data-wpd],[data-wpx]"))wpPreparar(true)});return d}
+function wpLinha(k){var d=$("cwp-dlg"),q=s=>d.querySelector(s);return {f:WPC.forn[k],w:(q('[data-wpw="'+k+'"]')||{}).value||"",ct:(q('[data-wpc="'+k+'"]')||{}).value||"",due:(q("[data-wpd]")||{}).value||rfqDue(WPC),extra:((q("[data-wpx]")||{}).value||"").trim()}}
+function wpAbrir(){cpRead();var c=cpDr,I=c.itens.filter(i=>i.d);if(!I.length)return alert("Lance ao menos um item.");
+ var F=c.forn.map((f,k)=>({f:f,k:k})).filter(x=>x.f.f);if(!F.length)return alert("Informe ao menos um fornecedor na grade de cotação.");
+ if(!emGs())return alert("Configure a URL e a chave do Google (⚙ Configurar) — o PDF é gerado lá.");
+ if(!cpGet(c.id)){var er=cpBasic(c);if(er)return alert("Para enviar, salve a solicitação: "+er);cpStore(c);render();cpRender();c=cpDr;F=c.forn.map((f,k)=>({f:f,k:k})).filter(x=>x.f.f)}
+ WPC=c;WPF={};var d=wpDlg();
+ d.querySelector("[data-wp-bd]").innerHTML='<table><tr><th>Fornecedor</th><th style="width:170px">WhatsApp (DDD + nº)</th><th style="width:150px">Contato</th><th style="width:110px">PDF</th><th style="width:120px"></th></tr>'
+  +F.map(x=>{var a=EMA[nk(x.f.f)]||{};return '<tr><td><b>'+esc(x.f.f)+'</b>'+(x.f.envWp?'<span class="cwp-env">💬 enviado '+esc(x.f.envWp)+'</span>':'')+'</td><td><input data-wpw="'+x.k+'" value="'+esc(x.f.wp||a.w||"")+'" placeholder="75 99999-9999"></td><td><input data-wpc="'+x.k+'" value="'+esc(x.f.ctn||a.c||"")+'" placeholder="Nome"></td><td><span class="pdf" data-wpp="'+x.k+'">gerando…</span></td><td><button class="btn p" data-wp="go" data-k="'+x.k+'" disabled>💬 Enviar</button></td></tr>'}).join("")+'</table>'
+  +'<div style="display:grid;grid-template-columns:200px 1fr;gap:10px;margin-top:12px"><div><label>Responder até</label><input type="date" data-wpd value="'+rfqDue(c)+'"></div><div><label>Recado adicional (opcional)</label><input data-wpx placeholder="Ex.: urgente; aceitamos similar; informar marca…"></div></div>'
+  +'<div style="font-size:12px;color:#6b7686;margin-top:10px">Ao clicar em <b>Enviar</b>, abre o <b>Compartilhar</b> com o PDF e a mensagem: escolha o <b>WhatsApp</b> e o contato do fornecedor. Se o computador não tiver essa opção, o PDF é baixado e o WhatsApp do fornecedor abre com a mensagem pronta — é só arrastar o PDF para a conversa.</div>';
+ d.querySelector("[data-wp-st]").textContent="";d.showModal();wpPreparar(false);try{emPullAgenda()}catch(x){}setTimeout(()=>{var d2=$("cwp-dlg");(WPC.forn||[]).forEach((f,k)=>{var a=EMA[nk(f.f||"")]||{},w=d2.querySelector('[data-wpw="'+k+'"]'),c2=d2.querySelector('[data-wpc="'+k+'"]');if(w&&!w.value&&a.w)w.value=a.w;if(c2&&!c2.value&&a.c)c2.value=a.c})},2500)}
+/* gera os PDFs no Google assim que a janela abre (para o Enviar compartilhar na hora) */
+async function wpPreparar(refazer){var d=$("cwp-dlg"),g=emGs(),c=WPC;if(refazer)WPF={};
+ await Promise.all(c.forn.map((f,k)=>({f:f,k:k})).filter(x=>x.f.f).map(async x=>{var el=d.querySelector('[data-wpp="'+x.k+'"]'),bt=d.querySelector('[data-wp="go"][data-k="'+x.k+'"]'),o=wpLinha(x.k);
+  if(WPF[x.k])return;el.className="pdf";el.textContent="gerando…";bt.disabled=true;
+  try{var cc=JSON.parse(JSON.stringify(c)),h=emPdf(Object.assign(cc,{prazo:c.prazo}),x.k,o.ct).replace(br(rfqDue(c)),br(o.due)),
+     r=await fetch(g.url,{method:"POST",body:JSON.stringify({chave:g.key,tipo:"pdf_teste",html:h})}),j=await r.json();if(!j||!j.ok||!j.b64)throw new Error((j&&j.erro)||"sem PDF");
+   var bin=atob(j.b64.replace(/-/g,"+").replace(/_/g,"/")),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+   WPF[x.k]=new File([u],wpNome(c,x.f.f),{type:"application/pdf"});el.className="pdf ok";el.textContent="✔ PDF pronto";bt.disabled=false}
+  catch(e){el.className="pdf er";el.textContent="sem PDF — envia só o texto";bt.disabled=false}}))}
+async function wpEnviar(k){var d=$("cwp-dlg"),st=d.querySelector("[data-wp-st]"),o=wpLinha(k),c=WPC,num=wpNum(o.w),txt=wpTexto(c,o.f.f,o.ct.trim(),o.due,o.extra),pdf=WPF[k],via="";
+ if(o.w&&num.length<12)return alert("WhatsApp inválido para "+o.f.f+". Use DDD + número.");
+ try{if(pdf&&navigator.canShare&&navigator.canShare({files:[pdf]})){await navigator.share({files:[pdf],title:"Solicitação de cotação "+(c.num||""),text:txt});via="compartilhar"}}
+ catch(e){if(e&&e.name==="AbortError"){st.textContent="Envio cancelado.";return}}
+ if(!via){if(pdf){var a=document.createElement("a");a.href=URL.createObjectURL(pdf);a.download=pdf.name;document.body.appendChild(a);a.click();a.remove()}
+  var w=window.open("https://wa.me/"+num+"?text="+encodeURIComponent(txt),"_blank");via=pdf?"wa+pdf":"wa"}
+ /* guarda o WhatsApp do fornecedor (agenda compartilhada) e registra o envio */
+ var key=nk(o.f.f);EMA[key]=Object.assign({},EMA[key]||{},{w:o.w.trim()||((EMA[key]||{}).w||""),c:o.ct.trim()||((EMA[key]||{}).c||"")});emSave();
+ var g=emGs();if(g&&o.w.trim())fetch(g.url,{method:"POST",body:JSON.stringify({chave:g.key,tipo:"forn_wpp",f:o.f.f,w:o.w.trim(),c:o.ct.trim()})}).catch(()=>{});
+ var T=stamp(),cur=cpGet(c.id)?JSON.parse(JSON.stringify(cpGet(c.id))):c,f=cur.forn[k];
+ if(f&&nk(f.f)===key){f.wp=o.w.trim();f.ctn=o.ct.trim()||f.ctn;f.envWp=br(T.slice(0,10)).slice(0,5)+" "+T.slice(11);cpLg(cur,"Cotação enviada pelo WhatsApp para "+o.f.f+(o.w?" ("+o.w.trim()+")":"")+(pdf?" com PDF":""));cpStore(cur);
+  cpTask((cur.num||"")+" · Cotação enviada pelo WhatsApp – "+o.f.f,"Compras",Math.max(3,Math.round(TP("cot")/3)));cpDr=JSON.parse(JSON.stringify(cpGet(cur.id)||cur));WPC=cpDr;try{render()}catch(x){}}
+ st.textContent=via==="compartilhar"?"✔ "+o.f.f+": compartilhado com o PDF — confira no WhatsApp.":via==="wa+pdf"?"✔ "+o.f.f+": PDF baixado e WhatsApp aberto — arraste o PDF para a conversa e envie.":"✔ "+o.f.f+": WhatsApp aberto com a mensagem (sem PDF).";
+ var b=d.querySelector('[data-wp="go"][data-k="'+k+'"]');if(b){b.textContent="✔ Enviado";b.classList.remove("p")}}
+function wpBtn(){var r=document.querySelector('#cp-body [data-cem]')||document.querySelector('#cp-body [data-ca="rfq"]');if(!r||document.querySelector("[data-cwp]"))return;
+ r.insertAdjacentHTML("afterend",'<button class="btn" data-cwp="1" style="background:#128c4a;color:#fff;border-color:#128c4a" title="Envia a solicitação de cotação pelo WhatsApp, com o PDF do fornecedor anexado">💬 Cotação pelo WhatsApp</button>');
+ (cpDr&&cpDr.forn||[]).forEach(function(f,k){if(!f.envWp)return;var el=$("f-f-"+k);if(el&&!$("cwp-e-"+k))el.insertAdjacentHTML("afterend",'<span class="cwp-env" id="cwp-e-'+k+'">💬 '+esc(f.envWp)+'</span>')})}
+document.addEventListener("click",function(e){if(e.target.closest("[data-cwp]")){e.preventDefault();e.stopPropagation();wpAbrir()}},true);
+var _cdtWp=cpDetail;cpDetail=function(){var r=_cdtWp.apply(this,arguments);try{wpBtn()}catch(x){}return r};
+/* agenda: também traz o WhatsApp dos fornecedores salvo no Google */
+var _emPullWp=emPullAgenda;emPullAgenda=async function(){var r=await _emPullWp.apply(this,arguments);try{var g=emGs();if(g){var j=await (await fetch(g.url+"?chave="+encodeURIComponent(g.key)+"&acao=fornemails&t="+Date.now())).json();if(j&&j.ok&&j.agenda){Object.keys(j.agenda).forEach(k=>{var a=j.agenda[k];if(a&&a.w){EMA[k]=EMA[k]||{};if(!EMA[k].w)EMA[k].w=a.w;if(!EMA[k].c&&a.c)EMA[k].c=a.c}});emSave()}}}catch(x){}return r};
 /*<<<GC_RECURSOS*/
 
 /* ===== aviso no topo: atrasos e pendências ===== */
