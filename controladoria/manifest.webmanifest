@@ -1,6 +1,6 @@
 {
- "name": "Controladoria MultCaixa",
- "short_name": "Controladoria",
+ "name": "Controladoria 360 · MultCaixa",
+ "short_name": "Controladoria 360",
  "description": "Faturamento, custos por divisão e ponto de equilíbrio.",
  "id": "/multcaixa-custos/controladoria/",
  "start_url": "./",
